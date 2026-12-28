@@ -709,21 +709,6 @@ func (q *Queries) CountSeasonal(ctx context.Context, season *string, seasonYear 
 	return total, err
 }
 
-const countWatchers = `-- name: CountWatchers :one
-SELECT count(*)::bigint AS total
-FROM subscriptions
-WHERE anilist_id = $1 AND status = 'watching'
-`
-
-// Total active watchers for /api/anime/:anilistId/watchers (the `total`
-// meta field in the envelope).
-func (q *Queries) CountWatchers(ctx context.Context, anilistID int32) (int64, error) {
-	row := q.db.QueryRow(ctx, countWatchers, anilistID)
-	var total int64
-	err := row.Scan(&total)
-	return total, err
-}
-
 const deleteAnimeExternalLinks = `-- name: DeleteAnimeExternalLinks :exec
 DELETE FROM anime_external_links WHERE anime_id = $1
 `
@@ -2692,23 +2677,30 @@ func (q *Queries) GetTrendingWithCounts(ctx context.Context, limit int32) ([]Get
 }
 
 const getWatchers = `-- name: GetWatchers :many
-SELECT u.username, u.avatar_url, bc.cover_image_url AS backdrop_cover_url
-FROM subscriptions s
-JOIN users u ON u.id = s.user_id
-LEFT JOIN anime_cache bc ON bc.anilist_id = u.backdrop_anilist_id
-WHERE s.anilist_id = $1 AND s.status = 'watching'
-LIMIT $2
+WITH visible AS (
+    SELECT u.username, u.avatar_url, u.backdrop_anilist_id
+    FROM subscriptions s
+    JOIN users u ON u.id = s.user_id
+    WHERE s.anilist_id = $1 AND s.status = 'watching' AND u.is_public
+), limited AS (
+    SELECT username, avatar_url, backdrop_anilist_id FROM visible LIMIT $2
+)
+SELECT COALESCE(limited.username, '')::text AS username, limited.avatar_url,
+       bc.cover_image_url AS backdrop_cover_url, counts.total
+FROM (SELECT count(*)::bigint AS total FROM visible) counts
+LEFT JOIN limited ON true
+LEFT JOIN anime_cache bc ON bc.anilist_id = limited.backdrop_anilist_id
 `
 
 type GetWatchersRow struct {
 	Username         string  `json:"username"`
 	AvatarUrl        *string `json:"avatarUrl"`
 	BackdropCoverUrl *string `json:"backdropCoverUrl"`
+	Total            int64   `json:"total"`
 }
 
-// Public watcher list for one anime.  Backs /api/anime/:anilistId/watchers.
-// Replaces anime.controller.js:53-75 — single SQL with JOIN drops the
-// Express two-step (find + populate) pattern.
+// The public list and its total come from the same snapshot.
+// The aggregate supplies one empty-name row when no watcher is visible.
 func (q *Queries) GetWatchers(ctx context.Context, anilistID int32, limit int32) ([]GetWatchersRow, error) {
 	rows, err := q.db.Query(ctx, getWatchers, anilistID, limit)
 	if err != nil {
@@ -2718,7 +2710,12 @@ func (q *Queries) GetWatchers(ctx context.Context, anilistID int32, limit int32)
 	items := []GetWatchersRow{}
 	for rows.Next() {
 		var i GetWatchersRow
-		if err := rows.Scan(&i.Username, &i.AvatarUrl, &i.BackdropCoverUrl); err != nil {
+		if err := rows.Scan(
+			&i.Username,
+			&i.AvatarUrl,
+			&i.BackdropCoverUrl,
+			&i.Total,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

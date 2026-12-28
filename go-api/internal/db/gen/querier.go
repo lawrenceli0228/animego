@@ -424,9 +424,6 @@ type Querier interface {
 	// "X of Y" without a separate count call.
 	CountSeasonal(ctx context.Context, season *string, seasonYear *int32) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
-	// Total active watchers for /api/anime/:anilistId/watchers (the `total`
-	// meta field in the envelope).
-	CountWatchers(ctx context.Context, anilistID int32) (int64, error)
 	// Durable event, notification, and comment-reaction primitives introduced by
 	// migration 0018.  Multi-write user actions live in writable CTEs so callers
 	// cannot accidentally commit the primary write without its event/notification.
@@ -1463,9 +1460,8 @@ type Querier interface {
 	// The signed-in viewer's own status for the anime; ErrNoRows when they do
 	// not follow it.
 	GetViewerSubscriptionStatus(ctx context.Context, userID uuid.UUID, anilistID int32) (string, error)
-	// Public watcher list for one anime.  Backs /api/anime/:anilistId/watchers.
-	// Replaces anime.controller.js:53-75 — single SQL with JOIN drops the
-	// Express two-step (find + populate) pattern.
+	// The public list and its total come from the same snapshot.
+	// The aggregate supplies one empty-name row when no watcher is visible.
 	GetWatchers(ctx context.Context, anilistID int32, limit int32) ([]GetWatchersRow, error)
 	// Top-rated TV/Movie/ONA anime for a single year.  Backs
 	// /api/anime/yearly-top, replacing anime.controller.js:93-110.

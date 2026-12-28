@@ -860,6 +860,8 @@ func main() {
 		r.With(jwtx.RequireAuth(signer)).Delete("/sessions", authHandlers.RevokeOtherSessions)
 		r.With(jwtx.RequireAuth(signer)).Delete("/sessions/{id}", authHandlers.RevokeSession)
 	})
+	r.With(httpmw.RequireInternalRefresh(cfg.InternalRefreshToken), refreshRateLimit.Middleware()).
+		Post("/internal/auth/refresh", authHandlers.Refresh)
 
 	// Routing note: every literal segment below shares the subtree with
 	// the `/{anilistId}` wildcard on the last line.  chi's radix tree

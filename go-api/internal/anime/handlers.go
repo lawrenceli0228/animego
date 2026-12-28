@@ -25,7 +25,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/sync/errgroup"
 
 	"github.com/lawrenceli0228/animego/go-api/internal/cache"
 	dbgen "github.com/lawrenceli0228/animego/go-api/internal/db/gen"
@@ -283,6 +282,7 @@ func Watchers(q dbgen.Querier) http.HandlerFunc {
 		maxLimit     = 20
 	)
 	return func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
 		ctx, cancel := context.WithTimeout(req.Context(), queryTimeout)
 		defer cancel()
 
@@ -301,39 +301,21 @@ func Watchers(q dbgen.Querier) http.HandlerFunc {
 		limit := parseLimit(req.URL.Query().Get("limit"), defaultLimit, maxLimit)
 		idI32 := int32(id)
 
-		var (
-			watchers []dbgen.GetWatchersRow
-			total    int64
-		)
-		g, gctx := errgroup.WithContext(ctx)
-		g.Go(func() error {
-			var err error
-			watchers, err = q.GetWatchers(gctx, idI32, int32(limit))
-			return err
-		})
-		g.Go(func() error {
-			var err error
-			total, err = q.CountWatchers(gctx, idI32)
-			return err
-		})
-		if err := g.Wait(); err != nil {
+		watchers, err := q.GetWatchers(ctx, idI32, int32(limit))
+		if err != nil {
 			httpx.Fail(w, httpx.WrapError(err, http.StatusInternalServerError, httpx.CodeServerError, "query failed"))
 			return
 		}
 
-		// Map rows → []watcherItem so the JSON shape carries an object per
-		// element ({username, avatarUrl}). avatarUrl drives the watcher
-		// avatar thumbnails; nil renders the initial fallback.
-		//
-		// pii.PublicUsername is load-bearing here, more than anywhere else
-		// in the codebase: this endpoint takes no auth at all, and the
-		// frontend renders each username four times per watcher (the
-		// /u/{username} href, title, aria-label and img alt) into
-		// /anime/{id} — a route that is ISR-prerendered, Cloudflare
-		// edge-cached and indexed.  A contact-shaped username here ends up
-		// in a CDN-cached search result.
+		// The count row may have no watcher. Public usernames still use the
+		// same contact-detail masking as the other discovery surfaces.
 		items := make([]watcherItem, 0, len(watchers))
+		var total int64
 		for _, row := range watchers {
+			total = row.Total
+			if row.Username == "" {
+				continue
+			}
 			items = append(items, watcherItem{
 				Username:         pii.PublicUsername(row.Username),
 				AvatarURL:        row.AvatarUrl,

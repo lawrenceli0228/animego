@@ -506,15 +506,6 @@ func (h *Handlers) Refresh(w http.ResponseWriter, r *http.Request) {
 //
 // Always answers 200.  Whether a cookie was present, parseable, or matched
 // a live user is not something an unauthenticated caller gets to learn.
-//
-// CSRF note: the cookies are SameSite=None in prod (cookies.go — required
-// for the SSR fetch), so a cross-site POST here does carry them and can
-// force a logout.  That was already true while this route sat behind
-// RequireAuth; what changes is the window, from "access token still valid"
-// (15m) to "refresh token still valid" (JWT_REFRESH_EXPIRES_IN).  Forced logout is a nuisance,
-// not a compromise, and it matches the posture cookies.go already documents
-// for /auth/refresh ("CSRF on /auth/refresh only forces a harmless token
-// rotation").  Stated here so the widening is a choice, not an accident.
 func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
 	// Cookies first and unconditionally — nothing below may prevent the
 	// browser from dropping its credentials.

@@ -232,6 +232,7 @@ ok "$(docker exec "$NGX" nginx -t 2>&1 | grep -c 'test is successful')" 1 "nginx
 echo "== routing"
 ok "$(hdr "$A" '/_next/image?url=%2Fa.png&w=640&q=85' x-stub)" next-image "image request is served by next-image"
 ok "$(hdr "$A" /anime/1 x-stub)" next-app "page request is served by next-app"
+ok "$(c -o /dev/null -w '%{http_code}' -X POST "$B/internal/auth/refresh")" 404 "internal refresh has no public route"
 echo "== caching"
 ok "$(next_hits)" 1 "first request reached upstream once"
 code '/_next/image?url=%2Fa.png&w=640&q=85' >/dev/null

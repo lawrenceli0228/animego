@@ -121,22 +121,37 @@ func RequireAuth(s *Signer) func(http.Handler) http.Handler {
 	}
 }
 
+// HasVerifiedBearer reports whether the selected Authorization credential
+// is a signed access token. Route authentication still checks its session
+// and permissions before allowing the request.
+func (s *Signer) HasVerifiedBearer(r *http.Request) bool {
+	if s == nil || len(r.Header.Values("Authorization")) != 1 {
+		return false
+	}
+	token := bearerToken(r)
+	if token == "" {
+		return false
+	}
+	_, err := s.VerifyAccess(token)
+	return err == nil
+}
+
+func bearerToken(r *http.Request) string {
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(token)
+}
+
 // extractToken pulls the access token from the request.  Header wins.
 // Returns ("", false) when nothing usable is present so the caller can
 // emit NO_TOKEN (vs an empty-string token that would later fail as
 // INVALID_TOKEN).
 func extractToken(r *http.Request) (string, bool) {
-	// 1. Authorization: Bearer <token>
-	if h := r.Header.Get("Authorization"); h != "" {
-		if rest, found := strings.CutPrefix(h, "Bearer "); found {
-			rest = strings.TrimSpace(rest)
-			if rest != "" {
-				return rest, true
-			}
-		}
-		// Header present but not Bearer (e.g. Basic) — fall through
-		// to the cookie path rather than 401-ing immediately.  This
-		// keeps clients that mix auth schemes working.
+	// Header credentials take precedence; other schemes may use cookies.
+	if token := bearerToken(r); token != "" {
+		return token, true
 	}
 
 	// 2. Cookie: accessToken=<token>

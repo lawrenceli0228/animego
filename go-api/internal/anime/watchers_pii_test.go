@@ -14,9 +14,7 @@ import (
 )
 
 // GET /api/anime/{id}/watchers takes no auth at all, and the frontend renders
-// each username four times per watcher (the /u/{username} href, title,
-// aria-label and img alt) into /anime/{id} — an ISR-prerendered,
-// Cloudflare-edge-cached, indexable route.
+// each public username in the detail page's client-loaded watcher list.
 //
 // On 2026-08-16 this endpoint was returning live email addresses and phone
 // numbers in production, because nothing constrained the shape of
@@ -28,12 +26,11 @@ func TestWatchers_MasksContactShapedUsernames(t *testing.T) {
 	q := &fakeQuerier{
 		getWatchersFn: func(_ context.Context, _ int32, _ int32) ([]dbgen.GetWatchersRow, error) {
 			return []dbgen.GetWatchersRow{
-				{Username: "2548537435@qq.com"},
-				{Username: "17566285293"},
-				{Username: "alice"},
+				{Username: "2548537435@qq.com", Total: 3},
+				{Username: "17566285293", Total: 3},
+				{Username: "alice", Total: 3},
 			}, nil
 		},
-		countWatchersFn: func(_ context.Context, _ int32) (int64, error) { return 3, nil },
 	}
 
 	rec := httptest.NewRecorder()
@@ -45,7 +42,7 @@ func TestWatchers_MasksContactShapedUsernames(t *testing.T) {
 	// The whole point: none of it may appear anywhere in the response.
 	for _, leak := range []string{"2548537435", "@qq.com", "17566285293", "@"} {
 		require.NotContains(t, body, leak,
-			"watchers response leaked %q — this reaches an anonymous caller and the CDN-cached detail page", leak)
+			"watchers response leaked %q — this reaches any anonymous caller", leak)
 	}
 
 	var parsed struct {
@@ -73,9 +70,8 @@ func TestWatchers_MaskIsStableAcrossRequests(t *testing.T) {
 
 	q := &fakeQuerier{
 		getWatchersFn: func(_ context.Context, _ int32, _ int32) ([]dbgen.GetWatchersRow, error) {
-			return []dbgen.GetWatchersRow{{Username: "2548537435@qq.com"}}, nil
+			return []dbgen.GetWatchersRow{{Username: "2548537435@qq.com", Total: 1}}, nil
 		},
-		countWatchersFn: func(_ context.Context, _ int32) (int64, error) { return 1, nil },
 	}
 
 	get := func() string {

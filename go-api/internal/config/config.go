@@ -69,6 +69,9 @@ type Config struct {
 
 	// ClientOrigin is the CORS allow-list for dev.  Production overrides via env.
 	ClientOrigin string
+
+	// Shared only by go-api and the Next server for internal session refresh.
+	InternalRefreshToken string
 }
 
 // Load reads environment variables and returns a Config.
@@ -94,20 +97,26 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	internalRefreshToken := os.Getenv("INTERNAL_REFRESH_TOKEN")
+	if (internalRefreshToken != "" || os.Getenv("GO_ENV") == "production") && len(internalRefreshToken) < 32 {
+		return nil, fmt.Errorf("INTERNAL_REFRESH_TOKEN must contain at least 32 bytes")
+	}
+
 	return &Config{
-		Port:                port,
-		DatabaseURL:         dbURL,
-		JWTSecret:           os.Getenv("JWT_SECRET"),
-		JWTRefreshSecret:    os.Getenv("JWT_REFRESH_SECRET"),
-		JWTExpiresIn:        accessTTL,
-		JWTRefreshExpiresIn: refreshTTL,
-		SMTPHost:            os.Getenv("SMTP_HOST"),
-		SMTPUser:            os.Getenv("SMTP_USER"),
-		SMTPPassword:        os.Getenv("SMTP_PASSWORD"),
-		MailFrom:            os.Getenv("MAIL_FROM"),
-		GmailUser:           os.Getenv("GMAIL_USER"),
-		GmailAppPassword:    os.Getenv("GMAIL_APP_PASSWORD"),
-		ClientOrigin:        getEnv("CLIENT_ORIGIN", "http://localhost:3000"),
+		InternalRefreshToken: internalRefreshToken,
+		Port:                 port,
+		DatabaseURL:          dbURL,
+		JWTSecret:            os.Getenv("JWT_SECRET"),
+		JWTRefreshSecret:     os.Getenv("JWT_REFRESH_SECRET"),
+		JWTExpiresIn:         accessTTL,
+		JWTRefreshExpiresIn:  refreshTTL,
+		SMTPHost:             os.Getenv("SMTP_HOST"),
+		SMTPUser:             os.Getenv("SMTP_USER"),
+		SMTPPassword:         os.Getenv("SMTP_PASSWORD"),
+		MailFrom:             os.Getenv("MAIL_FROM"),
+		GmailUser:            os.Getenv("GMAIL_USER"),
+		GmailAppPassword:     os.Getenv("GMAIL_APP_PASSWORD"),
+		ClientOrigin:         getEnv("CLIENT_ORIGIN", "http://localhost:3000"),
 	}, nil
 }
 
