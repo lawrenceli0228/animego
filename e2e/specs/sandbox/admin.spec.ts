@@ -218,6 +218,24 @@ test.describe("admin user list", () => {
     expect(errors, `Unexpected console errors: ${errors.join("\n")}`).toEqual([]);
   });
 
+  test("the password form saves through the admin Server Action", async ({ page }) => {
+    test.setTimeout(SPEC_TIMEOUT_MS);
+    const target = makeUser();
+    await insertPgUser({ username: target.username, email: target.email, passwordHash: target.passwordHash });
+    await signInAsNewAdmin(page);
+    await page.goto("/admin");
+
+    const users = page.locator("#users");
+    await waitForHydration(page, '#users input[type="search"]');
+    await users.getByRole("searchbox", { name: "搜索用户名或邮箱" }).fill(target.username);
+    await users.getByRole("button", { name: target.username, exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: target.username });
+    await drawer.getByRole("button", { name: "重置密码", exact: true }).click({ timeout: DRAWER_MS });
+    await drawer.getByLabel(`${target.username} 的新密码`).fill(`${target.password}-updated`);
+    await drawer.getByRole("button", { name: "保存密码", exact: true }).click();
+    await expect(page.getByText(`已重置 ${target.username} 的密码`, { exact: true })).toBeVisible();
+  });
+
   test("after 取消 in the drawer's confirmation, Escape still closes it and focus returns to the opener", async ({
     page,
   }) => {

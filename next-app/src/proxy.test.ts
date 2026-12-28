@@ -7,10 +7,13 @@ import { proxy } from "./proxy";
 const SECRET = "test-secret-for-proxy";
 let originalSecret: string | undefined;
 const originalFetch = globalThis.fetch;
+let originalInternalRefreshToken: string | undefined;
 
 beforeEach(() => {
   originalSecret = process.env.JWT_SECRET;
   process.env.JWT_SECRET = SECRET;
+  originalInternalRefreshToken = process.env.INTERNAL_REFRESH_TOKEN;
+  process.env.INTERNAL_REFRESH_TOKEN = "test-only-internal-refresh-token";
   // Default: fetch should not fire unless a test opts in.
   // If refresh branch fires unexpectedly, the test will blow up rather than
   // silently succeed — which is the right behaviour for deterministic tests.
@@ -24,6 +27,11 @@ afterEach(() => {
     delete process.env.JWT_SECRET;
   } else {
     process.env.JWT_SECRET = originalSecret;
+  }
+  if (originalInternalRefreshToken === undefined) {
+    delete process.env.INTERNAL_REFRESH_TOKEN;
+  } else {
+    process.env.INTERNAL_REFRESH_TOKEN = originalInternalRefreshToken;
   }
   globalThis.fetch = originalFetch;
 });
@@ -349,7 +357,7 @@ describe("proxy: a session that has ended", () => {
       .sort();
   }
 
-  // go-api, answering /api/auth/me and /api/auth/refresh as told. Anything
+  // go-api, answering /api/auth/me and /internal/auth/refresh as told. Anything
   // else is a bug in the proxy, not a page that should go through.
   function goApi(answers: { me?: number; refresh?: number | "rotates" }) {
     return mockFetch(async (input) => {
@@ -357,7 +365,7 @@ describe("proxy: a session that has ended", () => {
       if (url.endsWith("/api/auth/me")) {
         return new Response("{}", { status: answers.me ?? 200 });
       }
-      if (url.endsWith("/api/auth/refresh")) {
+      if (url.endsWith("/internal/auth/refresh")) {
         if (answers.refresh === "rotates") {
           return new Response(null, {
             status: 200,
@@ -388,7 +396,7 @@ describe("proxy: a session that has ended", () => {
     expect(loc.searchParams.get("from")).toBe("/settings");
     expect(clearedCookies(res)).toEqual(AUTH_COOKIES);
     // the refresh token had the last word
-    expect(calledPaths(spy)).toEqual(["/api/auth/me", "/api/auth/refresh"]);
+    expect(calledPaths(spy)).toEqual(["/api/auth/me", "/internal/auth/refresh"]);
   });
 
   test("without a refresh cookie, a refused access token is the end of it", async () => {
@@ -542,6 +550,36 @@ describe("proxy: a session that has ended", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  test("SSR uses the internal refresh endpoint and service credential", async () => {
+    const oldToken = process.env.INTERNAL_REFRESH_TOKEN;
+    const serviceToken = "test-internal-refresh-credential";
+    process.env.INTERNAL_REFRESH_TOKEN = serviceToken;
+    try {
+      const spy = mockFetch(async () => new Response(null, { status: 401 }));
+      globalThis.fetch = spy;
+      await proxy(buildRequest("/settings", { refreshToken: "rt" }));
+      expect(calledPaths(spy)).toEqual(["/internal/auth/refresh"]);
+      const headers = new Headers(spy.mock.calls[0][1]?.headers);
+      expect(headers.get("authorization")).toBe(`Bearer ${serviceToken}`);
+      expect(headers.get("cookie")).toBe("refreshToken=rt");
+    } finally {
+      if (oldToken === undefined) delete process.env.INTERNAL_REFRESH_TOKEN;
+      else process.env.INTERNAL_REFRESH_TOKEN = oldToken;
+    }
+  });
+
+  test("page writes from an untrusted origin do not refresh the session", async () => {
+    const spy = goApi({ refresh: "rotates" });
+    globalThis.fetch = spy;
+    const request = new NextRequest("https://animegoclub.com/settings", {
+      method: "POST",
+      headers: { Origin: "https://other.example.test", Cookie: "refreshToken=rt" },
+    });
+
+    await proxy(request);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   test("a session refreshed in this same request is not looked up again", async () => {
     const spy = goApi({ refresh: "rotates" });
     globalThis.fetch = spy;
@@ -549,7 +587,7 @@ describe("proxy: a session that has ended", () => {
     const res = await proxy(buildRequest("/settings", { refreshToken: "rt" }));
 
     expect(res.status).toBe(200);
-    expect(calledPaths(spy)).toEqual(["/api/auth/refresh"]);
+    expect(calledPaths(spy)).toEqual(["/internal/auth/refresh"]);
   });
 
   // The sign-in pages send a reader holding a valid-looking session away

@@ -247,15 +247,32 @@ type RefreshOutcome =
   | { kind: "refused" } // 401: go-api will never refresh this token
   | { kind: "unavailable" }; // 5xx, network: says nothing about the token
 
+function mayRefreshForRequest(req: NextRequest): boolean {
+  if (req.method === "GET" || req.method === "HEAD") return true;
+  try {
+    const trusted = new URL(process.env.CLIENT_ORIGIN || req.nextUrl.origin).origin;
+    const origin = req.headers.get("origin");
+    if (origin !== null) return origin === trusted;
+    const referer = req.headers.get("referer");
+    return referer !== null && new URL(referer).origin === trusted;
+  } catch {
+    return false;
+  }
+}
+
 // Refresh the reader's session with go-api, as the reader's own browser
 // would. Only a 401 is a verdict on the refresh token; everything else keeps
 // the cookies for the next try.
 async function refreshWithGoApi(req: NextRequest): Promise<RefreshOutcome> {
+  const token = process.env.INTERNAL_REFRESH_TOKEN;
+  if (!token || !mayRefreshForRequest(req)) return { kind: "unavailable" };
+
   try {
     // The real client IP (clientAddressHeaders): the auth limiter is a
     // 120-per-15-minutes bucket, about eight per minute for all users
     // combined if every SSR refresh shared the container's address.
     const headers: Record<string, string> = {
+      authorization: `Bearer ${token}`,
       cookie: req.headers.get("cookie") ?? "",
       ...clientAddressHeaders(req),
     };
@@ -268,9 +285,10 @@ async function refreshWithGoApi(req: NextRequest): Promise<RefreshOutcome> {
       const value = req.headers.get(name);
       if (value) headers[name] = value;
     }
-    const r = await fetch(`${GO_API_INTERNAL_URL}/api/auth/refresh`, {
+    const r = await fetch(`${GO_API_INTERNAL_URL}/internal/auth/refresh`, {
       method: "POST",
       headers,
+      redirect: "error",
     });
     if (r.status === 401) return { kind: "refused" };
     const cookies = r.ok ? r.headers.getSetCookie() : [];

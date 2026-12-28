@@ -196,9 +196,13 @@ test.describe("settings · signed-in devices", () => {
     // production they reach go-api directly and authFetch refreshes. Either
     // way the reader must not be signed out.)
     await a.context.clearCookies({ name: "session" });
-    const probe = a.page.waitForResponse((r) => r.url().endsWith("/api/auth/me"));
+    const renewed = a.page.waitForResponse(
+      (res) => res.url().endsWith("/api/auth/me") && res.status() === 200,
+      { timeout: SIGN_OUT_MS },
+    );
     await refocus(a.page);
-    expect((await probe).status()).toBe(200);
+    await renewed;
+    expect(await authCookies(a)).toContain("session");
     await expectSignedIn(a.page, user.username);
     await expect(a.page).not.toHaveURL(/\/login/);
 

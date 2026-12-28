@@ -63,7 +63,10 @@ async function asUser<T>(
   user: TestUser,
   work: (api: APIRequestContext) => Promise<T>,
 ): Promise<T> {
-  const api = await playwright.newContext({ baseURL: BASE_URL });
+  const api = await playwright.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { Origin: new URL(BASE_URL).origin },
+  });
   try {
     await signIn(api, user);
     return await work(api);

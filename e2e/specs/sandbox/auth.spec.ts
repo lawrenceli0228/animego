@@ -65,6 +65,15 @@ test.describe("auth journey", () => {
     await expect(page).toHaveURL(/\/$/);
     await expectSignedIn(page, user.username);
 
+    // Leave only the refresh cookie and navigate to a protected page.
+    // The server proxy must renew the session before it renders the page.
+    await page.context().clearCookies({ name: "session" });
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/settings$/);
+    expect((await page.context().cookies()).some((cookie) => cookie.name === "session")).toBe(true);
+    await expectSignedIn(page, user.username);
+    await page.goto("/");
+
     // ── Logout, through the avatar dropdown (see _helpers).
     //
     // The menuitem fires POST /api/auth/logout then router.refresh(); the
