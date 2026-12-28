@@ -143,6 +143,7 @@ services:
     restart: unless-stopped
     env_file: .env.production
     environment:
+      INTERNAL_REFRESH_TOKEN: ""
       PORT_WS: 3001
     depends_on:
       postgres:
@@ -320,6 +321,7 @@ services:
     working_dir: /out
     env_file: .env.production
     environment:
+      INTERNAL_REFRESH_TOKEN: ""
       DATABASE_URL: postgres://animego:${POSTGRES_PASSWORD}@postgres:5432/animego?sslmode=disable
     volumes:
       - ./backfill-out:/out
@@ -359,6 +361,7 @@ services:
     working_dir: /out
     env_file: .env.production
     environment:
+      INTERNAL_REFRESH_TOKEN: ""
       DATABASE_URL: postgres://animego:${POSTGRES_PASSWORD}@postgres:5432/animego?sslmode=disable
     volumes:
       - ./backfill-out:/out

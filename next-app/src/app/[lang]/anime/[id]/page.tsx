@@ -565,14 +565,32 @@ function SynopsisSection({
                 of what this anime is. Here it closes the same group the
                 scores open — both are "what other people did with this show". */}
             <div className={x.synopsisWatchers}>
-              <WatchersAvatarList anilistId={detail.anilistId} lang={lang} />
+              <WatchersAvatarList
+                key={detail.anilistId}
+                anilistId={detail.anilistId}
+                lang={lang}
+                labels={{
+                  watchers: dict.anime.watchers,
+                  watchersMore: dict.anime.watchersMore,
+                  maskedUser: dict.anime.maskedUser,
+                }}
+              />
             </div>
           </aside>
         ) : (
           // No scores: the watcher strip still belongs in the summary group.
           <aside className={x.scorePanel}>
             <div className={x.synopsisWatchers}>
-              <WatchersAvatarList anilistId={detail.anilistId} lang={lang} />
+              <WatchersAvatarList
+                key={detail.anilistId}
+                anilistId={detail.anilistId}
+                lang={lang}
+                labels={{
+                  watchers: dict.anime.watchers,
+                  watchersMore: dict.anime.watchersMore,
+                  maskedUser: dict.anime.maskedUser,
+                }}
+              />
             </div>
           </aside>
         )}

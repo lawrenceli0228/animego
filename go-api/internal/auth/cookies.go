@@ -26,9 +26,6 @@ const RefreshCookieName = "refreshToken"
 // the SSR refresh silently failed, and the user got logged out (every
 // ~15m once JWT_EXPIRES_IN dropped to 15m). Site-wide path lets every
 // page navigation carry the cookie so the rotation stays consistent.
-// The cookie stays httpOnly + sameSite=none + secure, so the widened
-// path doesn't add XSS exposure; CSRF on /auth/refresh only forces a
-// harmless token rotation.
 const refreshCookiePath = "/"
 
 // SetRefreshCookie writes the refreshToken cookie with the same
@@ -36,7 +33,7 @@ const refreshCookiePath = "/"
 //
 //   - httpOnly: true (no JS access — prevents XSS exfiltration)
 //   - secure: prod only (HTTPS-only)
-//   - sameSite: prod=none (cross-origin cookies for SSR fetch) / dev=strict
+//   - sameSite: prod=none / dev=strict
 //   - path: "/" (site-wide, so SSR page-nav refresh in proxy.ts works)
 //   - maxAge: ttl seconds (caller passes the same JWT_REFRESH_EXPIRES_IN
 //     used to sign the token so both expire together)

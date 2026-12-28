@@ -61,7 +61,6 @@ type fakeQuerier struct {
 	countSeasonalFn         func(ctx context.Context, season *string, year *int32) (int64, error)
 	getTrendingWithCountsFn func(ctx context.Context, limit int32) ([]dbgen.GetTrendingWithCountsRow, error)
 	getWatchersFn           func(ctx context.Context, id int32, limit int32) ([]dbgen.GetWatchersRow, error)
-	countWatchersFn         func(ctx context.Context, id int32) (int64, error)
 	getTorrentQueryInputsFn func(ctx context.Context, anilistID int32) (dbgen.GetTorrentQueryInputsByAnilistIDRow, error)
 	listSitemapShardFn      func(ctx context.Context, shardCount, shardIndex int32) ([]dbgen.ListSitemapShardRow, error)
 }
@@ -106,13 +105,6 @@ func (f *fakeQuerier) GetWatchers(ctx context.Context, id int32, limit int32) ([
 		return nil, errors.New("fakeQuerier: GetWatchers not set")
 	}
 	return f.getWatchersFn(ctx, id, limit)
-}
-
-func (f *fakeQuerier) CountWatchers(ctx context.Context, id int32) (int64, error) {
-	if f.countWatchersFn == nil {
-		return 0, errors.New("fakeQuerier: CountWatchers not set")
-	}
-	return f.countWatchersFn(ctx, id)
 }
 
 func (f *fakeQuerier) ListSitemapShard(ctx context.Context, shardCount, shardIndex int32) ([]dbgen.ListSitemapShardRow, error) {
@@ -742,7 +734,7 @@ func TestTrending_RefreshRepopulatesCache(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------------
-// Watchers — chi URL param parsing + parallel queries.
+// Watchers — chi URL param parsing and the public response envelope.
 // -----------------------------------------------------------------------------
 
 // watchersRouter wraps the handler in a chi router so chi.URLParam can
@@ -771,10 +763,7 @@ func TestWatchers_EnvelopeShape(t *testing.T) {
 
 	q := &fakeQuerier{
 		getWatchersFn: func(_ context.Context, _ int32, _ int32) ([]dbgen.GetWatchersRow, error) {
-			return []dbgen.GetWatchersRow{{Username: "alice"}, {Username: "bob"}}, nil
-		},
-		countWatchersFn: func(_ context.Context, _ int32) (int64, error) {
-			return 2, nil
+			return []dbgen.GetWatchersRow{{Username: "alice", Total: 2}, {Username: "bob", Total: 2}}, nil
 		},
 	}
 
@@ -782,6 +771,7 @@ func TestWatchers_EnvelopeShape(t *testing.T) {
 	watchersRouter(q).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/anime/42/watchers", nil))
 
 	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 	body := rec.Body.String()
 
 	// Structural assertion.
@@ -813,9 +803,6 @@ func TestWatchers_LimitCap20(t *testing.T) {
 			gotLimit = limit
 			return nil, nil
 		},
-		countWatchersFn: func(_ context.Context, _ int32) (int64, error) {
-			return 0, nil
-		},
 	}
 
 	rec := httptest.NewRecorder()
@@ -834,9 +821,6 @@ func TestWatchers_DefaultLimit(t *testing.T) {
 			gotLimit = limit
 			return nil, nil
 		},
-		countWatchersFn: func(_ context.Context, _ int32) (int64, error) {
-			return 0, nil
-		},
 	}
 
 	rec := httptest.NewRecorder()
@@ -852,9 +836,6 @@ func TestWatchers_DBError(t *testing.T) {
 	q := &fakeQuerier{
 		getWatchersFn: func(_ context.Context, _ int32, _ int32) ([]dbgen.GetWatchersRow, error) {
 			return nil, errors.New("boom")
-		},
-		countWatchersFn: func(_ context.Context, _ int32) (int64, error) {
-			return 0, nil
 		},
 	}
 
@@ -872,9 +853,6 @@ func TestWatchers_AnilistIDPassedThrough(t *testing.T) {
 		getWatchersFn: func(_ context.Context, id int32, _ int32) ([]dbgen.GetWatchersRow, error) {
 			gotID = id
 			return nil, nil
-		},
-		countWatchersFn: func(_ context.Context, _ int32) (int64, error) {
-			return 0, nil
 		},
 	}
 

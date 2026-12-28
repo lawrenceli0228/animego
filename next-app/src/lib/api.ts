@@ -95,6 +95,7 @@ interface NextFetchInit extends RequestInit {
 // without standing up a real RSC context.
 export async function buildHeaders(
   auth: boolean = true,
+  forwardWriteOrigin: boolean = false,
 ): Promise<Record<string, string>> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (auth === false) return headers;
@@ -113,6 +114,15 @@ export async function buildHeaders(
     // users share one rate-limit bucket and a multi-fetch page render — or a
     // router.refresh from the language toggle — trips a spurious 429.
     const reqHeaders = await mod.headers();
+    if (forwardWriteOrigin) {
+      const origin = reqHeaders.get("origin");
+      if (origin !== null) {
+        headers.Origin = origin;
+      } else {
+        const referer = reqHeaders.get("referer");
+        if (referer !== null) headers.Referer = referer;
+      }
+    }
     const realIp = reqHeaders.get("x-real-ip");
     if (realIp) headers["X-Real-IP"] = realIp;
     const forwardedFor = reqHeaders.get("x-forwarded-for");
@@ -236,7 +246,7 @@ export async function apiMutate<T>(
   opts: MutationOptions = {},
 ): Promise<T> {
   const url = `${getApiBase()}${path}`;
-  const headers = await buildHeaders(opts.auth);
+  const headers = await buildHeaders(opts.auth, true);
   if (opts.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }

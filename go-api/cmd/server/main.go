@@ -763,6 +763,12 @@ func main() {
 	apiRateLimit := httpmw.NewAPIRateLimiterWithBurst(httpmw.DefaultAPIRate, apiRateLimitBurst)
 	defer apiRateLimit.Stop()
 
+	writeOrigin, err := httpmw.NewWriteOrigin(cfg.ClientOrigin, signer)
+	if err != nil {
+		slog.Error("invalid write origin configuration", "err", err)
+		os.Exit(1)
+	}
+
 	r := chi.NewRouter()
 	r.Use(httpmw.CORS(cfg.ClientOrigin))
 	r.Use(middleware.RequestID)
@@ -783,6 +789,7 @@ func main() {
 	r.Use(httpmw.MaxBodyBytes(httpmw.DefaultMaxBodyBytes))
 	// G4 wiring (see comment above).
 	r.Use(apiRateLimit.Middleware())
+	r.Use(writeOrigin)
 	// P11 — presence recording.  Mounted ONCE at the top of the router
 	// rather than inside each authenticated route group, so it cannot be
 	// forgotten by a route added later and cannot be bypassed by one that
@@ -845,21 +852,20 @@ func main() {
 	// Navbar checks res.ok and refuses to paint a logged-out bar over cookies
 	// the server did not confirm clearing.
 	r.Route("/api/auth", func(r chi.Router) {
-		r.With(authRateLimit.Middleware()).Post("/register", authHandlers.Register)
-		r.With(authRateLimit.Middleware()).Post("/login", authHandlers.Login)
+		r.With(authRateLimit.Middleware(), httpmw.RequireJSON).Post("/register", authHandlers.Register)
+		r.With(authRateLimit.Middleware(), httpmw.RequireJSON).Post("/login", authHandlers.Login)
 		r.With(refreshRateLimit.Middleware()).Post("/refresh", authHandlers.Refresh)
-		r.With(authRateLimit.Middleware()).Post("/forgot-password", authHandlers.ForgotPassword)
-		r.With(authRateLimit.Middleware()).Post("/reset-password/{token}", authHandlers.ResetPassword)
+		r.With(authRateLimit.Middleware(), httpmw.RequireJSON).Post("/forgot-password", authHandlers.ForgotPassword)
+		r.With(authRateLimit.Middleware(), httpmw.RequireJSON).Post("/reset-password/{token}", authHandlers.ResetPassword)
 		r.With(logoutRateLimit.Middleware()).Post("/logout", authHandlers.Logout)
 		r.With(jwtx.RequireAuth(signer)).Get("/me", authHandlers.Me)
 		r.With(jwtx.RequireAuth(signer)).Patch("/me", authHandlers.UpdateMe)
-		// The settings page's device list.  DELETE rather than POST for both
-		// revokes: a cross-site DELETE needs a CORS preflight this origin
-		// does not grant, so another site cannot sign a reader's devices out.
 		r.With(jwtx.RequireAuth(signer)).Get("/sessions", authHandlers.ListSessions)
 		r.With(jwtx.RequireAuth(signer)).Delete("/sessions", authHandlers.RevokeOtherSessions)
 		r.With(jwtx.RequireAuth(signer)).Delete("/sessions/{id}", authHandlers.RevokeSession)
 	})
+	r.With(httpmw.RequireInternalRefresh(cfg.InternalRefreshToken), refreshRateLimit.Middleware()).
+		Post("/internal/auth/refresh", authHandlers.Refresh)
 
 	// Routing note: every literal segment below shares the subtree with
 	// the `/{anilistId}` wildcard on the last line.  chi's radix tree
@@ -1100,9 +1106,9 @@ func main() {
 
 		// Warm-all (fire-and-forget) + user CRUD.
 		r.Post("/warm-all", adminUserHandlers.WarmAll)
-		r.Post("/users", adminUserHandlers.CreateUser)
-		r.Patch("/users/{userId}", adminUserHandlers.UpdateUser)
-		r.Post("/users/{userId}/password", adminUserHandlers.SetUserPassword)
+		r.With(httpmw.RequireJSON).Post("/users", adminUserHandlers.CreateUser)
+		r.With(httpmw.RequireJSON).Patch("/users/{userId}", adminUserHandlers.UpdateUser)
+		r.With(httpmw.RequireJSON).Post("/users/{userId}/password", adminUserHandlers.SetUserPassword)
 		r.Delete("/users/{userId}", adminUserHandlers.DeleteUser)
 		// Signing an account out from the admin page: every device, or one.
 		// The admin's own account is refused; its devices are on /settings.

@@ -1,38 +1,17 @@
-// RSC port of legacy WatchersAvatarList.jsx.
-//
-// Server-side fetches `/api/anime/:id/watchers?limit=8`. The Go API
-// returns the bare envelope `{data, total}` (not unwrapped) — see
-// apiGetEnvelope. Anonymous viewers see whatever the public endpoint
-// returns, which today is the same list as logged-in viewers (no auth
-// gate at the Go handler for this surface). 401 / network errors
-// silently render nothing — the row is decorative.
-//
-// Visual contract preserved from legacy: avatar circles with the
-// first-letter glyph and a deterministic accent color, overlapped via
-// negative margin, counter beside them. Click target on each avatar
-// is a /u/:username link (not yet ported to next-app, but the legacy
-// route handles the redirect for now).
+"use client";
 
+import { useEffect, useState } from "react";
 import Link from "@/components/ui/LocaleLink";
-import { ApiError, apiGetEnvelope } from "@/lib/api";
-import { getDictByLang } from "@/lib/i18n";
 import { type Lang } from "@/lib/i18n/lang";
 import { DEFAULT_AVATAR_IMAGE } from "@/lib/cardDefaults";
 import { isMaskedUsername } from "@/lib/publicUsername";
 import FallbackImg from "@/components/ui/FallbackImg";
-import type { WatcherItem, WatchersResponse } from "@/lib/types";
+import type { WatchersResponse } from "@/lib/types";
 
 interface WatchersAvatarListProps {
   anilistId: number;
-  /**
-   * The rendering language, from the caller's `[lang]` route param.
-   *
-   * A prop rather than a lookup: this is a Server Component under
-   * src/components/, so it sits outside the route tree and has no params of
-   * its own to read. It previously called getLang(), which answered "zh" for
-   * every render regardless of the URL.
-   */
   lang: Lang;
+  labels: { watchers: string; watchersMore: string; maskedUser: string };
 }
 
 // The "+N more" tail after the avatar row. Chinese uses full-width brackets
@@ -97,41 +76,45 @@ const moreStyle = {
   marginLeft: 4,
 } as const;
 
-export default async function WatchersAvatarList({
+export default function WatchersAvatarList({
   anilistId,
   lang,
+  labels,
 }: WatchersAvatarListProps) {
-  let watchers: WatcherItem[] = [];
-  let total = 0;
-  try {
-    const env = await apiGetEnvelope<WatchersResponse>(
-      `/api/anime/${anilistId}/watchers?limit=${AVATAR_LIMIT}`,
-      // ISR-safe: public "who's watching" data (no auth gate at the Go
-      // handler), so `auth: false` skips the cookies()/headers() read that
-      // would force the detail page dynamic. 60s window matches the page.
-      { revalidate: 60, auth: false },
-    );
-    watchers = Array.isArray(env.data) ? env.data : [];
-    total = typeof env.total === "number" ? env.total : watchers.length;
-  } catch (err) {
-    // 401, network, parse errors — render nothing. This is a decorative
-    // row and the rest of the detail page must still render.
-    if (!(err instanceof ApiError)) throw err;
+  const [result, setResult] = useState<{ anilistId: number; response: WatchersResponse }>();
+
+  useEffect(() => {
+    const request = new AbortController();
+
+    async function loadWatchers() {
+      try {
+        const response = await fetch(`/api/anime/${anilistId}/watchers?limit=${AVATAR_LIMIT}`, {
+          cache: "no-store",
+          credentials: "omit",
+          signal: request.signal,
+        });
+        if (!response.ok) {
+          if (!request.signal.aborted) setResult(undefined);
+          return;
+        }
+        const data: WatchersResponse = await response.json();
+        if (!request.signal.aborted) setResult({ anilistId, response: data });
+      } catch {
+        if (!request.signal.aborted) setResult(undefined);
+      }
+    }
+
+    void loadWatchers();
+    return () => request.abort();
+  }, [anilistId]);
+
+  const response = result?.anilistId === anilistId ? result.response : undefined;
+  if (!response || !Array.isArray(response.data) || !response.data.length || response.total <= 0) {
+    return null;
   }
 
-  if (total === 0 || watchers.length === 0) return null;
-
-  const dict = getDictByLang(lang);
+  const { data: watchers, total } = response;
   const more = Math.max(0, total - watchers.length);
-  // dict typing leaks `anime` since en.ts omits some optional fields;
-  // narrow to a record so the lookup compiles in both langs.
-  const animeDict = dict.anime as unknown as Record<string, string>;
-  const watchersLabel = animeDict.watchers ?? "watching";
-  const moreLabel = animeDict.watchersMore ?? "+";
-  // Users whose username looked like a contact detail come back from the API
-  // as an opaque handle. Explain the placeholder on hover rather than letting
-  // it read as a broken name — see lib/publicUsername.ts.
-  const maskedLabel = animeDict.maskedUser ?? "This user hasn't set a public display name yet";
 
   return (
     <div style={rowStyle}>
@@ -142,7 +125,7 @@ export default async function WatchersAvatarList({
           const masked = isMaskedUsername(w.username);
           // The handle still identifies the row and still routes, so it stays
           // the visible label; the hover text is what explains it.
-          const hoverText = masked ? `${w.username} — ${maskedLabel}` : w.username;
+          const hoverText = masked ? `${w.username} — ${labels.maskedUser}` : w.username;
           return (
             <Link
               key={w.username}
@@ -170,10 +153,10 @@ export default async function WatchersAvatarList({
         })}
       </div>
       <span style={counterStyle}>
-        {`${total} ${watchersLabel}`}
+        {`${total} ${labels.watchers}`}
         {more > 0 && (
           <span style={moreStyle}>
-            {OVERFLOW_SUFFIX[lang](moreLabel, more)}
+            {OVERFLOW_SUFFIX[lang](labels.watchersMore, more)}
           </span>
         )}
       </span>

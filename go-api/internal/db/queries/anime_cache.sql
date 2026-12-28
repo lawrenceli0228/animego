@@ -291,22 +291,21 @@ ORDER BY s.watcher_count DESC
 LIMIT $1;
 
 -- name: GetWatchers :many
--- Public watcher list for one anime.  Backs /api/anime/:anilistId/watchers.
--- Replaces anime.controller.js:53-75 — single SQL with JOIN drops the
--- Express two-step (find + populate) pattern.
-SELECT u.username, u.avatar_url, bc.cover_image_url AS backdrop_cover_url
-FROM subscriptions s
-JOIN users u ON u.id = s.user_id
-LEFT JOIN anime_cache bc ON bc.anilist_id = u.backdrop_anilist_id
-WHERE s.anilist_id = $1 AND s.status = 'watching'
-LIMIT $2;
-
--- name: CountWatchers :one
--- Total active watchers for /api/anime/:anilistId/watchers (the `total`
--- meta field in the envelope).
-SELECT count(*)::bigint AS total
-FROM subscriptions
-WHERE anilist_id = $1 AND status = 'watching';
+-- The public list and its total come from the same snapshot.
+-- The aggregate supplies one empty-name row when no watcher is visible.
+WITH visible AS (
+    SELECT u.username, u.avatar_url, u.backdrop_anilist_id
+    FROM subscriptions s
+    JOIN users u ON u.id = s.user_id
+    WHERE s.anilist_id = $1 AND s.status = 'watching' AND u.is_public
+), limited AS (
+    SELECT * FROM visible LIMIT $2
+)
+SELECT COALESCE(limited.username, '')::text AS username, limited.avatar_url,
+       bc.cover_image_url AS backdrop_cover_url, counts.total
+FROM (SELECT count(*)::bigint AS total FROM visible) counts
+LEFT JOIN limited ON true
+LEFT JOIN anime_cache bc ON bc.anilist_id = limited.backdrop_anilist_id;
 
 -- name: ListSitemapShard :many
 -- One modulo slice of the whole catalogue, for /api/anime/sitemap.

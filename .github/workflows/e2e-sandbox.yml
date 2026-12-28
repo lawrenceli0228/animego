@@ -155,20 +155,24 @@ jobs:
           POSTGRES_PASSWORD="$(openssl rand -hex 16)"
           JWT_SECRET="$(openssl rand -hex 32)"
           JWT_REFRESH_SECRET="$(openssl rand -hex 32)"
+          INTERNAL_REFRESH_TOKEN="$(openssl rand -hex 32)"
           # Public repo: keep the generated values out of the job log even
           # though they are worthless outside this runner.
           echo "::add-mask::$POSTGRES_PASSWORD"
           echo "::add-mask::$JWT_SECRET"
           echo "::add-mask::$JWT_REFRESH_SECRET"
+          echo "::add-mask::$INTERNAL_REFRESH_TOKEN"
           cat > .env.production <<EOF
           POSTGRES_PASSWORD=$POSTGRES_PASSWORD
           JWT_SECRET=$JWT_SECRET
           JWT_REFRESH_SECRET=$JWT_REFRESH_SECRET
+          INTERNAL_REFRESH_TOKEN=$INTERNAL_REFRESH_TOKEN
           EOF
           chmod 600 .env.production
           {
             echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
             echo "JWT_SECRET=$JWT_SECRET"
+            echo "INTERNAL_REFRESH_TOKEN=$INTERNAL_REFRESH_TOKEN"
           } >> "$GITHUB_ENV"
 
       - name: Build images (postgres, go-api)

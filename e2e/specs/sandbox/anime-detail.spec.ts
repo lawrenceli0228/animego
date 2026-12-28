@@ -3,10 +3,14 @@ import { SEED_USER_EMAIL } from "../../globalSetup";
 import { waitForHydration } from "../../fixtures/hydration";
 import {
   closePg,
+  deletePgUserByEmail,
   ensureAnimeDetail,
+  getSql,
+  insertPgUser,
   removeAnimeFixture,
   seedSubscription,
 } from "../../fixtures/pg";
+import { makeUser } from "../../fixtures/users";
 
 // The two things the detail hero got wrong, pinned against a stack built
 // from this branch.
@@ -138,6 +142,30 @@ test.afterAll(async () => {
  */
 const scoreBadge = (page: import("@playwright/test").Page) =>
   page.locator("main span").filter({ hasText: /^AniList\s/ }).first();
+
+test("the public watcher list refreshes after a profile becomes private", async ({ page }) => {
+  const reader = makeUser();
+  await insertPgUser({ username: reader.username, email: reader.email, passwordHash: reader.passwordHash });
+  await seedSubscription(reader.email, LOW, "watching", 1);
+  try {
+    const url = `/anime/${LOW}`;
+    const watcher = page.getByRole("link", { name: reader.username, exact: true });
+    const document = await page.goto(url);
+    expect(await document?.text()).not.toContain(reader.username);
+    await expect(watcher).toBeVisible();
+
+    await getSql()`UPDATE users SET is_public = false WHERE email = ${reader.email}`;
+    const [response] = await Promise.all([
+      page.waitForResponse((res) => new URL(res.url()).pathname === `/api/anime/${LOW}/watchers`),
+      page.reload(),
+    ]);
+    expect(response.headers()["cache-control"]).toBe("no-store");
+    expect(await response.json()).toEqual({ data: [], total: 0 });
+    await expect(watcher).toHaveCount(0);
+  } finally {
+    await deletePgUserByEmail(reader.email);
+  }
+});
 
 test.describe("the score", () => {
   // What this file used to pin here was a colour BAND: an 87 had to render
