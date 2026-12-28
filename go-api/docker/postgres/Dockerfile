@@ -8,21 +8,10 @@ FROM postgres:16-alpine
 
 ARG PG_CRON_VERSION=1.6.5
 
-# Build deps installed transiently — removed at end of layer to keep the
-# image lean (final image ~225 MB, mostly the pg_cron .so + headers churn).
-#
-# NB: we deliberately do NOT pull clang/llvm. Those were pinned (clang19 /
-# llvm19-dev) only to let PGXS emit JIT bitcode (*.bc) for the extension, and
-# the pin rotted the moment `postgres:16-alpine` floated onto a newer Alpine
-# (3.24 ships clang16/18/22, llvm15..22 — no 19), so `apk add` failed with
-# "unable to select packages" and broke BOTH the CI postgres-image build and
-# the prod deploy build. Bitcode is a pure optimization: the .so loads and
-# pg_cron schedules run identically without it, so we build `with_llvm=no`
-# and drop the toolchain entirely. What's left (build-base + postgresql16-dev)
-# tracks the base image's major version and does not pin a disappearing minor.
+# Build against the server headers and PGXS shipped in the Postgres image.
+# Disable LLVM bitcode so the temporary toolchain only needs a C compiler.
 RUN apk add --no-cache --virtual .build-deps \
         build-base \
-        postgresql16-dev \
         git \
         ca-certificates \
  && cd /tmp \
