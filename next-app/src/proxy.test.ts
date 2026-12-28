@@ -44,6 +44,26 @@ function buildRequest(path: string, cookies: Record<string, string> = {}) {
   return new NextRequest(url, { headers });
 }
 
+describe("proxy API requests", () => {
+  test.each([
+    ["GET", "/api/auth/me"],
+    ["POST", "/api/auth/refresh"],
+  ])("leaves %s %s to the API", async (method, path) => {
+    const fetchMock = mockFetch(async () => new Response(null, { status: 401 }));
+    globalThis.fetch = fetchMock;
+    const request = new NextRequest(`https://animegoclub.com${path}`, {
+      method,
+      headers: { Cookie: "refreshToken=rt", Origin: "https://animegoclub.com" },
+    });
+
+    const response = await proxy(request);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.has("set-cookie")).toBe(false);
+  });
+});
+
 describe("proxy /admin gate", () => {
   test("redirects to /login when session cookie is missing", async () => {
     const res = await proxy(buildRequest("/admin/enrichment"));

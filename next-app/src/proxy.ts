@@ -12,15 +12,15 @@ import {
 
 // P7 + P6 + P9: the single Next 16 request interceptor.
 //
-// Two jobs, in order, on every request:
+// Two jobs, in order, on page requests:
 //
-//   1. SESSION REFRESH (all routes) — the `session` access JWT lives only
+//   1. SESSION REFRESH — the `session` access JWT lives only
 //      ~15 min. RSC server renders (ContinueWatching, the Navbar login
 //      state, subscribe buttons) fetch go-api server-side and have no way
 //      to refresh on a 401 the way the client authFetch does, and Server
 //      Components cannot set cookies. So when the access token is expired
 //      but a long-lived `refreshToken` cookie is present, we refresh it
-//      HERE — call go-api /api/auth/refresh, then hand the fresh cookies to
+//      HERE — call go-api, then hand the fresh cookies to
 //      BOTH this request's RSC render (rewritten Cookie header) and the
 //      browser (Set-Cookie). Without this, a logged-in user looks logged
 //      out after 15 min on any navigation / language toggle.
@@ -92,15 +92,7 @@ function isGated(path: string, searchParams: URLSearchParams): boolean {
 
 // Paths the locale step must not touch.
 //
-// The matcher above is intentionally left alone. It is broader than the
-// locale step wants — it still catches /sitemap.xml, /robots.txt, the jassub
-// .wasm bundles and /api/* — but narrowing it would also change which
-// requests reach the refresh and auth steps, and this project has already
-// had one production incident from moving that boundary (server-side refresh
-// racing the client's authFetch across a two-slot refresh-token rotation,
-// PR #45, reverted in #49). An i18n change is not the place to re-open it.
-//
-// So the guard lives here instead, and is about one thing: a request that is
+// The matcher is broader than the locale step wants. A request that is
 // not a page must not be rewritten under a locale segment. Rewriting
 // /sitemap.xml to /zh-Hans/sitemap.xml 404s the sitemap, which is the single
 // URL this site most needs Google to keep fetching.
@@ -114,7 +106,7 @@ function isGated(path: string, searchParams: URLSearchParams): boolean {
 // rewritten under a locale and 404, so the tests beside this enumerate
 // the load-bearing ones.
 const NON_PAGE_PATH =
-  /^\/api\/|^\/_next\/|\.(?:xml|txt|json|ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|wasm|data|woff2?|ttf|otf|webmanifest|vtt|ass|srt|mp4|webm|mp3|m4a)$/i;
+  /^\/_next\/|\.(?:xml|txt|json|ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|wasm|data|woff2?|ttf|otf|webmanifest|vtt|ass|srt|mp4|webm|mp3|m4a)$/i;
 
 function shouldLocalize(pathname: string): boolean {
   return !NON_PAGE_PATH.test(pathname);
@@ -377,12 +369,16 @@ function withoutCookies(original: string, names: readonly string[]): string {
 }
 
 export async function proxy(req: NextRequest) {
+  const pathname = req.nextUrl.pathname;
+  // In development Next forwards browser API requests to Go. Let the
+  // browser and Go handle the same refresh flow as behind production Nginx.
+  if (pathname.startsWith("/api/")) return NextResponse.next();
+
   // --- 0. Resolve the locale. No side effects: this only decides which
   // locale the request addresses and what the path is inside it. The rewrite
   // that acts on it happens last, so the ORDER OF EFFECTS below is still
   // refresh-then-gate. Reversing those two logs out every user whose access
   // JWT has expired but whose refresh token is still good. ---
-  const pathname = req.nextUrl.pathname;
   const localize = shouldLocalize(pathname);
   const { locale, path } = localize
     ? splitLocale(pathname)
@@ -402,7 +398,7 @@ export async function proxy(req: NextRequest) {
   // they were retried on every request for 30 days.
   let auth: AuthState = { session, setCookies: null, refused: false };
 
-  // --- 1. Refresh step (all routes) ---
+  // --- 1. Refresh step ---
   if (needsRefresh(session) && refreshToken) {
     auth = afterRefresh(auth, await refreshWithGoApi(req));
   }

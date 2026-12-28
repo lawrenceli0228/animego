@@ -33,6 +33,9 @@ test.afterAll(async () => {
 
 test.describe("auth journey", () => {
   test("register → logout → login lands authenticated", async ({ page }) => {
+    // This journey includes a full navigation to a protected page to renew
+    // the session between the two forms.
+    test.setTimeout(60_000);
     const errors = collectConsoleErrors(page);
     const user = makeUser();
 
@@ -68,11 +71,11 @@ test.describe("auth journey", () => {
     // Leave only the refresh cookie and navigate to a protected page.
     // The server proxy must renew the session before it renders the page.
     await page.context().clearCookies({ name: "session" });
-    await page.goto("/settings");
+    await page.goto("/settings", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/settings$/);
     expect((await page.context().cookies()).some((cookie) => cookie.name === "session")).toBe(true);
     await expectSignedIn(page, user.username);
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     // ── Logout, through the avatar dropdown (see _helpers).
     //

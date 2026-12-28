@@ -191,17 +191,18 @@ test.describe("settings · signed-in devices", () => {
     await expireAccessToken(a);
     await expectSignedIn(a.page, user.username);
     // A recheck that only finds an expired access token refreshes it and
-    // stays signed in. (Under `next dev` the browser's /api calls pass
-    // through proxy.ts, which refreshes on the request's behalf; in
-    // production they reach go-api directly and authFetch refreshes. Either
-    // way the reader must not be signed out.)
+    // stays signed in after the browser's refresh request to go-api.
     await a.context.clearCookies({ name: "session" });
+    const refresh = a.page.waitForResponse(
+      (res) => res.url().endsWith("/api/auth/refresh") && res.status() === 200,
+      { timeout: SIGN_OUT_MS },
+    );
     const renewed = a.page.waitForResponse(
       (res) => res.url().endsWith("/api/auth/me") && res.status() === 200,
       { timeout: SIGN_OUT_MS },
     );
     await refocus(a.page);
-    await renewed;
+    await Promise.all([refresh, renewed]);
     expect(await authCookies(a)).toContain("session");
     await expectSignedIn(a.page, user.username);
     await expect(a.page).not.toHaveURL(/\/login/);
