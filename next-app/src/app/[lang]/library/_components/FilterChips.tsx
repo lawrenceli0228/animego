@@ -2,6 +2,7 @@
 
 import { mono } from "@/components/landing/shared/hud-tokens";
 import { useLang } from "@/lib/lang-client";
+import m from "./libraryMobile.module.css";
 
 export type LibraryFilter =
   | "recent"
@@ -46,7 +47,6 @@ const s = {
     display: "inline-flex",
     alignItems: "center",
     gap: 8,
-    padding: "6px 14px",
     background: active ? "oklch(20% 0.04 210 / 0.60)" : "transparent",
     border: "none",
     borderRadius: 8,
@@ -139,9 +139,9 @@ function FilterChips({
     (counts.almostDone > 0 || counts.stalled > 0 || counts.fresh > 0);
 
   return (
-    <div style={s.outer}>
+    <div className={m.filterOuter}>
       <div
-        style={s.track}
+        className={m.filterTrack}
         data-testid="library-filters"
         role="toolbar"
         aria-label={t("library.filter.aria")}
@@ -197,6 +197,7 @@ function renderSegment(
       data-active={isActive ? "true" : "false"}
       aria-pressed={isActive}
       title={hint}
+      className={m.filterSeg}
       style={s.segment(isActive, dim)}
       onClick={() => onChange(isActive ? null : id)}
     >

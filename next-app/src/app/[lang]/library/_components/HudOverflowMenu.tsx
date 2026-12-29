@@ -262,6 +262,7 @@ const s: Record<string, React.CSSProperties> = {
     top: "calc(100% + 6px)",
     right: 0,
     minWidth: 200,
+    maxWidth: "calc(100vw - 32px)",
     background: `oklch(12% 0.03 ${HUE} / 0.95)`,
     border: `1px solid oklch(46% 0.06 ${HUE} / 0.55)`,
     borderRadius: 4,

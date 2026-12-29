@@ -6,6 +6,7 @@ import { CornerBrackets } from "@/components/landing/shared/hud";
 import PrivacyHint from "./PrivacyHint";
 import { useLang } from "@/lib/lang-client";
 import type { ImportSummary } from "../_services/importPipeline";
+import m from "./libraryMobile.module.css";
 
 const HUE = PLAYER_HUE.stream;
 
@@ -251,12 +252,13 @@ export function ImportDrawer({
         role="status"
         aria-live="polite"
         aria-label={t("library.importDrawer.ariaLabel")}
+        className={m.importDrawer}
         style={s.drawer}
       >
         <CornerBrackets inset={6} size={12} opacity={0.30} hue={HUE} />
 
         {/* HEADER */}
-        <div style={s.header}>
+        <div className={m.importHeader} style={s.header}>
           <div style={s.kickerRow}>
             <span data-testid="import-drawer-title">{"// IMPORT.QUEUE //"}</span>
             <span style={s.privacyMini}>
@@ -297,7 +299,7 @@ export function ImportDrawer({
             <div style={s.meterBar}>
               <div style={meterFillStyle(meterPct)} />
             </div>
-            <div style={s.meterStats}>
+            <div className={m.importMeterStats} style={s.meterStats}>
               <span style={statStyle(STATUS_META.matched.color)}>
                 <span aria-hidden>{STATUS_META.matched.glyph}</span>
                 <span style={s.statNum}>{stats.matched}</span> {t("library.importDrawer.statMatched")}
@@ -373,7 +375,7 @@ export function ImportDrawer({
         )}
 
         {/* FOOTER */}
-        <div style={s.footer}>
+        <div className={m.importFooter} style={s.footer}>
           <div style={s.footerSummary}>
             <span data-testid="import-drawer-counter" style={s.counter}>
               {t("library.importDrawer.counter")
@@ -445,6 +447,7 @@ const statStyle = (color: string): React.CSSProperties => ({
   display: "flex",
   alignItems: "center",
   gap: 4,
+  whiteSpace: "nowrap",
 });
 
 const rowIconStyle = (
@@ -478,9 +481,6 @@ const s: Record<string, React.CSSProperties> = {
   },
   drawer: {
     position: "fixed",
-    top: 0,
-    right: 0,
-    bottom: 0,
     width: 460,
     maxWidth: "100vw",
     background: "#1c1c1e",
@@ -493,7 +493,6 @@ const s: Record<string, React.CSSProperties> = {
   },
   header: {
     position: "relative",
-    padding: "20px 24px 16px",
     borderBottom: "1px solid #38383a",
     flexShrink: 0,
   },
@@ -589,9 +588,6 @@ const s: Record<string, React.CSSProperties> = {
     marginBottom: 10,
   },
   meterStats: {
-    display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
-    gap: 6,
     fontSize: 11,
     fontFamily: "'JetBrains Mono', monospace",
   },
@@ -665,7 +661,6 @@ const s: Record<string, React.CSSProperties> = {
   },
 
   footer: {
-    padding: "14px 24px",
     borderTop: "1px solid #38383a",
     background: "rgba(28,28,30,0.95)",
     backdropFilter: "blur(8px)",

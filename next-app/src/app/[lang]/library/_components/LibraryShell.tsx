@@ -151,6 +151,7 @@ import { LibraryDbAlert } from "./LibraryDbAlert";
 import { MergeDialog } from "./MergeDialog";
 import { SplitDialog } from "./SplitDialog";
 import { RematchDialog } from "./RematchDialog";
+import m from "./libraryMobile.module.css";
 
 // Tiny `{{var}}` interpolation for toast strings — t() doesn't support it.
 function fmtTpl(tpl: string, vars: Record<string, string | number>): string {
@@ -191,29 +192,20 @@ const PRIVACY_PULSE_CSS =
 const ROWS_THRESHOLD = 5;
 const SKELETON_ROW_COUNT = 8;
 const SKELETON_GRID_COUNT = 8;
-const SKELETON_GRID_STYLE: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-  gap: 24,
-};
 
 const s = {
   page: {
     maxWidth: 1400,
     margin: "0 auto",
-    padding: "32px 24px 96px",
     display: "flex",
     flexDirection: "column",
-    gap: 24,
   } as CSSProperties,
   hudHeader: {
     position: "relative",
-    padding: "24px 0 32px",
     borderBottom: "1px solid #38383a",
     display: "flex",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: 24,
     flexWrap: "wrap",
   } as CSSProperties,
   hudHeaderInner: { flex: 1, minWidth: 0 } as CSSProperties,
@@ -228,7 +220,6 @@ const s = {
   hudTitle: {
     fontFamily: "var(--font-display)",
     fontWeight: 700,
-    fontSize: 32,
     letterSpacing: "-0.02em",
     color: "#fff",
     margin: "0 0 8px",
@@ -312,6 +303,7 @@ type LibraryFilter =
   | null;
 
 interface ImportSummary {
+  matched?: number;
   crossFolderMerges?: Array<{ seriesId: string; folders: string[] }>;
   // additional fields tolerated but unused at the shell level
   [key: string]: unknown;
@@ -1139,8 +1131,13 @@ export function LibraryShell() {
     if (!importSummary || importSummary === celebrationConsumedRef.current)
       return;
     celebrationConsumedRef.current = importSummary;
+    const matched =
+      typeof importSummary.matched === "number" ? importSummary.matched : 0;
     setCelebrationStats({
-      seriesCount: series.length,
+      seriesCount:
+        series.length === 0 && matched > 0
+          ? matched
+          : Math.max(series.length, matched),
       episodeCount: sumGroupTotals(series, groupTotals),
     });
     setCelebrationKey(Date.now());
@@ -1437,7 +1434,7 @@ export function LibraryShell() {
   return (
     // data-rescan-count: scans finished on this page, so an end-to-end test
     // can wait for one that (correctly) changes nothing.
-    <div style={s.page} data-rescan-count={completedScans}>
+    <div className={m.libPage} style={s.page} data-rescan-count={completedScans}>
       <style>{PRIVACY_PULSE_CSS}</style>
       <LibraryDbAlert />
       {showBanner && <FsaUnsupportedBanner />}
@@ -1452,6 +1449,7 @@ export function LibraryShell() {
         />
       ) : (
         <motion.header
+          className={m.hudHeader}
           style={s.hudHeader}
           data-testid="library-hud-header"
           initial={reducedMotion ? false : { opacity: 0, y: 6 }}
@@ -1461,7 +1459,7 @@ export function LibraryShell() {
           <CornerBrackets inset={-8} size={14} opacity={0.3} />
           <div style={s.hudHeaderInner}>
             <div style={s.hudKicker}>// 02 / LOCAL · MEDIA · LIBRARY //</div>
-            <h1 style={s.hudTitle}>
+            <h1 className={m.hudTitle} style={s.hudTitle}>
               <span>
                 {t("nav.library")}
                 {` ${LOCAL_HEX_GLYPH}`}
@@ -1496,7 +1494,7 @@ export function LibraryShell() {
               <WatchRhythmStrip rhythm={watchRhythm} compact />
             </div>
           </div>
-          <div style={s.hudActions}>
+          <div className={m.hudActions}>
             {showAddBtn && (
               <button
                 style={s.addBtn}
@@ -1617,20 +1615,13 @@ export function LibraryShell() {
                 </ScrollRow>
               </>
             ))}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              flexWrap: "wrap",
-            }}
-          >
+          <div className={m.controlsBar}>
             <FilterChips
               active={activeFilter}
               counts={filterCounts}
               onChange={setActiveFilter}
             />
-            <span style={{ flex: 1 }} />
+            <span className={m.controlsSpacer} />
             <SearchBar
               ref={searchRef}
               value={searchQuery}
@@ -1638,7 +1629,7 @@ export function LibraryShell() {
             />
           </div>
           {!availabilityReady ? (
-            <div style={SKELETON_GRID_STYLE} data-testid="library-grid-skeleton">
+            <div className={m.seriesGrid} data-testid="library-grid-skeleton">
               {Array.from({ length: SKELETON_GRID_COUNT }).map((_, i) => (
                 <SeriesCardSkeleton key={`grid-skel-${i}`} />
               ))}

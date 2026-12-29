@@ -1,0 +1,220 @@
+/* Responsive layout rules for /player surfaces.
+ * Desktop (> 640px) preserves the existing inline-style layout verbatim;
+ * mobile (<= 640px) adapts to narrow Android viewports. */
+
+/* ── PlayerShell ── */
+.page {
+  padding: 0 24px 48px;
+}
+
+.playHeader {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 14px 2px;
+}
+
+.playHeaderTitle {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.playHeaderActions {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.epTitle {
+  font-size: 17px;
+}
+
+.playerFit {
+  width: min(100%, calc((100vh - var(--nav-h) - 160px) * 16 / 9));
+  margin: 0 auto;
+}
+
+/* ── DanmakuPicker ── */
+.dmOverlay {
+  padding: 8vh 0 0;
+  align-items: flex-start;
+}
+
+.dmModal {
+  max-height: 80vh;
+}
+
+.dmChapterBar {
+  display: block;
+}
+
+.dmHeader {
+  padding: 20px 24px 16px 56px;
+}
+
+.dmTabs {
+  padding: 12px 24px 0 56px;
+}
+
+.dmBody {
+  padding: 14px 24px 20px 56px;
+}
+
+/* ── EpisodeFileList ── */
+.efAnimeInfo {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 28px;
+  align-items: flex-start;
+}
+
+.efCover {
+  width: 160px;
+}
+
+.efTitle {
+  font-size: 24px;
+}
+
+.efHeaderActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: flex-start;
+}
+
+.efRow {
+  padding: 12px 22px 12px 24px;
+  gap: 14px;
+}
+
+.efEpBadge {
+  width: 64px;
+}
+
+.efSupHeader {
+  padding-left: 24px;
+}
+
+/* ── EpisodeNav ── */
+.epNavContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 0;
+  overflow-x: auto;
+  flex-wrap: wrap;
+}
+
+.epNavChip {
+  padding: 8px 14px;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 0 12px 32px;
+  }
+
+  .playHeader {
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    padding: 10px 0 12px;
+  }
+
+  .playHeaderTitle {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .playHeaderActions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    gap: 6px;
+  }
+
+  .epTitle {
+    font-size: 15px;
+  }
+
+  .playerFit {
+    width: 100%;
+  }
+
+  .dmOverlay {
+    padding: 12px;
+    align-items: center;
+  }
+
+  .dmModal {
+    max-height: 88dvh;
+  }
+
+  .dmChapterBar {
+    display: none;
+  }
+
+  .dmHeader {
+    padding: 16px;
+  }
+
+  .dmTabs {
+    padding: 10px 16px 0;
+  }
+
+  .dmBody {
+    padding: 12px 16px 16px;
+  }
+
+  .efAnimeInfo {
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .efCover {
+    width: 88px;
+  }
+
+  .efTitle {
+    font-size: 18px;
+  }
+
+  .efHeaderActions {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .efRow {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .efEpBadge {
+    width: 48px;
+  }
+
+  .efSupHeader {
+    padding-left: 12px;
+  }
+
+  .epNavContainer {
+    justify-content: flex-start;
+    padding: 14px 0;
+  }
+
+  .epNavChip {
+    padding: 7px 11px;
+  }
+}

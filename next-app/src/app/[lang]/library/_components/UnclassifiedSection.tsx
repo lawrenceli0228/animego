@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { mono, PLAYER_HUE } from "@/components/landing/shared/hud-tokens";
 import { useLang } from "@/lib/lang-client";
+import m from "./libraryMobile.module.css";
 
 type MatchStatus = "pending" | "failed" | "ambiguous" | string;
 
@@ -69,11 +70,6 @@ const s = {
   } as React.CSSProperties,
   row: {
     ...mono,
-    display: "grid",
-    gridTemplateColumns: "70px 1fr auto",
-    gap: 14,
-    alignItems: "center",
-    padding: "10px 16px",
     fontSize: 11,
     borderTop: "1px solid oklch(46% 0.06 0 / 0.10)",
   } as React.CSSProperties,
@@ -225,45 +221,51 @@ function UnclassifiedSection({
               <div
                 key={fr.id}
                 data-testid={`unclassified-row-${fr.id}`}
+                className={m.unclassifiedRow}
                 style={s.row}
               >
-                <span style={{ ...s.status, color: meta.color }}>
-                  {meta.label}
-                </span>
-                <div style={s.fileBlock}>
-                  <span style={s.fileName} title={fr.relPath}>
-                    {fileNameOf(fr.relPath)}
+                <div className={m.unclassifiedTop}>
+                  <span style={{ ...s.status, color: meta.color }}>
+                    {meta.label}
                   </span>
-                  <span style={s.rowMeta}>{dirOf(fr.relPath, rootLabel)}</span>
+                  <div style={s.fileBlock}>
+                    <span style={s.fileName} title={fr.relPath}>
+                      {fileNameOf(fr.relPath)}
+                    </span>
+                    <span style={s.rowMeta}>{dirOf(fr.relPath, rootLabel)}</span>
+                  </div>
                 </div>
-                <div style={s.actions}>
-                  <button
-                    type="button"
-                    data-testid={`unclassified-search-${fr.id}`}
-                    style={s.btn}
-                    onClick={() => onSearch?.(fr)}
-                    disabled={!onSearch}
-                  >
-                    {t("library.unclassified.searchAnime")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid={`unclassified-create-${fr.id}`}
-                    style={s.btn}
-                    onClick={() => onCreateLocal?.(fr)}
-                    disabled={!onCreateLocal}
-                  >
-                    {t("library.unclassified.createLocal")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid={`unclassified-ignore-${fr.id}`}
-                    style={{ ...s.btn, ...s.btnDanger }}
-                    onClick={() => onIgnore?.(fr)}
-                    disabled={!onIgnore}
-                  >
-                    {t("library.unclassified.ignore")}
-                  </button>
+                <div className={m.unclassifiedActions}>
+                  {onSearch && (
+                    <button
+                      type="button"
+                      data-testid={`unclassified-search-${fr.id}`}
+                      style={s.btn}
+                      onClick={() => onSearch(fr)}
+                    >
+                      {t("library.unclassified.searchAnime")}
+                    </button>
+                  )}
+                  {onCreateLocal && (
+                    <button
+                      type="button"
+                      data-testid={`unclassified-create-${fr.id}`}
+                      style={s.btn}
+                      onClick={() => onCreateLocal(fr)}
+                    >
+                      {t("library.unclassified.createLocal")}
+                    </button>
+                  )}
+                  {onIgnore && (
+                    <button
+                      type="button"
+                      data-testid={`unclassified-ignore-${fr.id}`}
+                      style={{ ...s.btn, ...s.btnDanger }}
+                      onClick={() => onIgnore(fr)}
+                    >
+                      {t("library.unclassified.ignore")}
+                    </button>
+                  )}
                 </div>
               </div>
             );

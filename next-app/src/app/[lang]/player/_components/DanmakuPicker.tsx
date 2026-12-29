@@ -21,6 +21,7 @@ import { useLang } from "@/lib/lang-client";
 import FadeImage from "@/components/ui/FadeImage";
 import { ChapterBar, CornerBrackets } from "@/components/landing/shared/hud";
 import { mono, PLAYER_HUE } from "@/components/landing/shared/hud-tokens";
+import p from "./playerMobile.module.css";
 
 const HUE = PLAYER_HUE.ingest;
 const HUE_STREAM = PLAYER_HUE.stream;
@@ -32,15 +33,12 @@ const s: Record<string, CSSProperties | ((flag: boolean) => CSSProperties)> = {
     zIndex: 9999,
     background: "rgba(0,0,0,0.72)",
     display: "flex",
-    alignItems: "center",
     justifyContent: "center",
-    paddingTop: "8vh",
   },
   modal: {
     position: "relative",
     width: "100%",
     maxWidth: 720,
-    maxHeight: "80vh",
     background: `linear-gradient(180deg, oklch(14% 0.04 ${HUE} / 0.55) 0%, rgba(20,20,22,0.82) 100%)`,
     borderRadius: 4,
     display: "flex",
@@ -50,7 +48,6 @@ const s: Record<string, CSSProperties | ((flag: boolean) => CSSProperties)> = {
   },
   header: {
     position: "relative",
-    padding: "20px 24px 16px 56px",
     borderBottom: `1px solid oklch(46% 0.06 ${HUE} / 0.30)`,
   },
   headerEyebrow: {
@@ -97,7 +94,6 @@ const s: Record<string, CSSProperties | ((flag: boolean) => CSSProperties)> = {
   tabs: {
     display: "flex",
     gap: 8,
-    padding: "12px 24px 0 56px",
   },
   tab: (active: boolean): CSSProperties => ({
     ...mono,
@@ -118,7 +114,6 @@ const s: Record<string, CSSProperties | ((flag: boolean) => CSSProperties)> = {
   body: {
     flex: 1,
     overflowY: "auto",
-    padding: "14px 24px 20px 56px",
     minHeight: 200,
   },
   inputRow: { display: "flex", gap: 8, marginBottom: 14 },
@@ -556,17 +551,20 @@ export function DanmakuPicker({
       };
 
   return (
-    <div style={s.overlay as CSSProperties} onClick={onClose}>
+    <div className={p.dmOverlay} style={s.overlay as CSSProperties} onClick={onClose}>
       <Motion.div
+        className={p.dmModal}
         style={s.modal as CSSProperties}
         onClick={(e) => e.stopPropagation()}
         {...modalMotion}
       >
-        <ChapterBar hue={HUE} height={56} top={20} left={20} trigger="mount" />
+        <div className={p.dmChapterBar}>
+          <ChapterBar hue={HUE} height={56} top={20} left={20} trigger="mount" />
+        </div>
         <CornerBrackets inset={6} size={10} opacity={0.36} hue={HUE} />
 
         {/* Header — HUD eyebrow + Sora title */}
-        <div style={s.header as CSSProperties}>
+        <div className={p.dmHeader} style={s.header as CSSProperties}>
           <div style={s.headerEyebrow as CSSProperties} aria-hidden>
             DANMAKU // PICKER
           </div>
@@ -591,7 +589,7 @@ export function DanmakuPicker({
         </div>
 
         {/* Tabs */}
-        <div style={s.tabs as CSSProperties}>
+        <div className={p.dmTabs} style={s.tabs as CSSProperties}>
           {hasCurrentAnime && (
             <button
               type="button"
@@ -617,7 +615,7 @@ export function DanmakuPicker({
         </div>
 
         {/* Body */}
-        <div style={s.body as CSSProperties}>
+        <div className={p.dmBody} style={s.body as CSSProperties}>
           {/* Search tab - anime search */}
           {tab === "search" && !pickedAnime && (
             <>

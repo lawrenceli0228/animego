@@ -18,6 +18,7 @@ import { mono, PLAYER_HUE, PROGRESS_FILL } from "@/components/landing/shared/hud
 import { useLang } from "@/lib/lang-client";
 import type { EpisodeGridModel, GridCell, GridEpisodeRow } from "../_services/episodeGridModel";
 import type { OtherVersionEntry, OtherVersionGroup } from "../_services/otherVersions";
+import m from "./libraryMobile.module.css";
 
 const HUE = PLAYER_HUE.local;
 
@@ -312,7 +313,7 @@ export function EpisodeGrid({
   };
 
   return (
-    <div style={s.section}>
+    <div className={m.epSection}>
       <div style={s.header}>
         <span style={s.kicker}>{"// EPISODES //"}</span>
         {loaded && gridLength > 0 && (
@@ -332,7 +333,7 @@ export function EpisodeGrid({
         <div style={s.empty}>{"// NO EPISODES //"}</div>
       ) : (
         <>
-          <motion.div style={s.grid} {...gridMotion}>
+          <motion.div className={m.epGrid} {...gridMotion}>
             {cells.map((cell) => renderChip(cell, `episode-chip-${cell.number}`))}
           </motion.div>
 
@@ -343,7 +344,7 @@ export function EpisodeGrid({
                 <span style={s.laneHint}>{t("library.detail.unclassifiedHint")}</span>
               </div>
               <motion.div
-                style={s.grid}
+                className={m.epGrid}
                 data-testid="episode-grid-unclassified"
                 {...gridMotion}
               >
@@ -367,7 +368,7 @@ export function EpisodeGrid({
                   <div style={s.versionSource} title={group.label}>
                     {group.label}
                   </div>
-                  <motion.div style={s.grid} {...gridMotion}>
+                  <motion.div className={m.epGrid} {...gridMotion}>
                     {/* Keyed by file: one episode can have several versions. */}
                     {group.entries.map((entry) =>
                       renderChip(

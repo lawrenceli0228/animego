@@ -10,6 +10,7 @@ import { scoreBadgeStyle } from "@/components/anime/scoreStyle";
 import { CornerBrackets } from "@/components/landing/shared/hud";
 import { mono, PLAYER_HUE } from "@/components/landing/shared/hud-tokens";
 import { localizeHref, useLocale } from "@/components/ui/LocaleLink";
+import p from "./playerMobile.module.css";
 
 const HUE = PLAYER_HUE.stream;
 
@@ -24,14 +25,7 @@ const epHue = (ep: number | null | undefined) =>
 
 const s = {
   container: { maxWidth: 1100, margin: "0 auto" } as CSSProperties,
-  animeInfo: {
-    display: "flex",
-    gap: 24,
-    marginBottom: 28,
-    alignItems: "flex-start",
-  } as CSSProperties,
   cover: {
-    width: 160,
     // `height: auto` is load-bearing since these went through next/image:
     // the width/height ATTRIBUTES it emits are presentational hints, i.e. real
     // CSS declarations, and an explicit height beats `aspect-ratio`. Without
@@ -47,7 +41,6 @@ const s = {
   title: {
     fontFamily: "var(--font-display)",
     fontWeight: 600,
-    fontSize: 24,
     color: "#ffffff",
     letterSpacing: "-0.02em",
   } as CSSProperties,
@@ -181,9 +174,7 @@ const s = {
     position: "relative",
     display: "flex",
     alignItems: "center",
-    gap: 14,
     minHeight: 56,
-    padding: "12px 22px 12px 24px",
     borderRadius: 2,
     background: hover
       ? "rgba(10,132,255,0.10)"
@@ -200,7 +191,6 @@ const s = {
   epBadge: (ep: number | null | undefined): CSSProperties => ({
     ...mono,
     fontSize: 11,
-    width: 64,
     flexShrink: 0,
     color:
       ep != null
@@ -254,7 +244,6 @@ const s = {
     letterSpacing: "0.18em",
     textTransform: "uppercase",
     marginBottom: 12,
-    paddingLeft: 24,
   } as CSSProperties,
   supBadge: {
     ...mono,
@@ -455,12 +444,12 @@ function EpisodeFileList({
   return (
     <div style={s.container}>
       {/* Anime info header */}
-      <div style={s.animeInfo}>
+      <div className={p.efAnimeInfo}>
         {anime.coverImageUrl && (
-          <FadeImage style={s.cover} src={anime.coverImageUrl} alt="" width={162} height={216} unoptimized />
+          <FadeImage className={p.efCover} style={s.cover} src={anime.coverImageUrl} alt="" width={162} height={216} unoptimized />
         )}
         <div style={s.info}>
-          <div style={s.title}>{anime.titleNative || anime.titleRomaji}</div>
+          <div className={p.efTitle} style={s.title}>{anime.titleNative || anime.titleRomaji}</div>
           {anime.titleChinese && (
             <div style={s.titleCn}>{anime.titleChinese}</div>
           )}
@@ -587,7 +576,7 @@ function EpisodeFileList({
             </div>
           )}
         </div>
-        <div style={s.headerActions}>
+        <div className={p.efHeaderActions}>
           <button style={s.clearBtn} onClick={onClear}>
             // {clearLabel || t("player.clear")}
           </button>
@@ -613,7 +602,7 @@ function EpisodeFileList({
 
       {supplementaryFiles.length > 0 && (
         <div style={s.supSection}>
-          <div style={s.supHeader}>
+          <div className={p.efSupHeader} style={s.supHeader}>
             // {t("player.supplementary")} ({supplementaryFiles.length})
           </div>
           {supplementaryFiles.map((f, i) => (
@@ -674,6 +663,7 @@ function EpisodeRow({
   const epLabel = episode != null ? `EP${String(episode).padStart(2, "0")}` : "—";
   return (
     <div
+      className={p.efRow}
       style={s.row(index, hover)}
       onClick={onPlay}
       role="button"
@@ -692,7 +682,7 @@ function EpisodeRow({
         opacity={0.4}
         hue={episode != null ? epHue(episode) : null}
       />
-      <span style={s.epBadge(episode)}>{epLabel}</span>
+      <span className={p.efEpBadge} style={s.epBadge(episode)}>{epLabel}</span>
       {kindLabel && <span style={s.supBadge}>{kindLabel}</span>}
       <div style={s.fileInfo}>
         <div style={s.fileName}>{fileName}</div>
