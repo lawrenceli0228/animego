@@ -19,6 +19,7 @@ import { useLang } from "@/lib/lang-client";
 // eslint-disable-next-line -eslint/no-explicit-any
 type SeriesRecord = any;
 import type { SeriesAvailability } from "../_hooks/useSeriesLibraryStatus";
+import m from "./libraryMobile.module.css";
 
 const HUE = PLAYER_HUE.local;
 
@@ -30,10 +31,6 @@ const s = {
     overflow: "hidden",
   } as CSSProperties,
   header: {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    padding: "12px 16px",
     cursor: "pointer",
     background: "oklch(16% 0.05 25 / 0.36)",
     borderBottom: "1px solid oklch(60% 0.20 25 / 0.25)",
@@ -99,11 +96,6 @@ const s = {
     flexDirection: "column",
   } as CSSProperties,
   row: {
-    display: "grid",
-    gridTemplateColumns: "40px 1fr auto auto",
-    gap: 12,
-    alignItems: "center",
-    padding: "10px 16px",
     borderTop: "1px solid oklch(46% 0.06 0 / 0.10)",
   } as CSSProperties,
   poster: {
@@ -267,6 +259,7 @@ export function UnavailableSeriesSection({
         role="button"
         tabIndex={0}
         data-testid="unavailable-toggle"
+        className={m.unavailHeader}
         style={{ ...s.header, ...(open ? null : s.headerCollapsed) }}
         onClick={handleHeaderClick}
         onKeyDown={handleHeaderKey}
@@ -334,6 +327,7 @@ export function UnavailableSeriesSection({
                 key={sr.id}
                 data-testid={`unavailable-row-${sr.id}`}
                 data-availability={av}
+                className={m.unavailRow}
                 style={s.row}
               >
                 {poster ? (

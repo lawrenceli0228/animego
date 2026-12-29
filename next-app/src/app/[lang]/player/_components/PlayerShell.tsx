@@ -108,6 +108,12 @@ import { ManualSearch } from "./ManualSearch";
 import { DanmakuPicker } from "./DanmakuPicker";
 import { PlayerHudFrame } from "./PlayerHudFrame";
 import { HeatmapTuner } from "./HeatmapTuner";
+import { isFsaSupported } from "@/lib/library/handles/fsaFeatureCheck.js";
+import {
+  MOBILE_BREAKPOINT_PX,
+  shouldBlockMobilePlayer,
+} from "../_services/mobilePlayerPolicy";
+import p from "./playerMobile.module.css";
 
 const FADE_UP_CSS = `@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`;
 
@@ -161,11 +167,11 @@ function fmtMmSs(sec: number): string {
 
 function isMobile(): boolean {
   if (typeof window === "undefined") return false;
-  return window.innerWidth <= 600;
+  return window.innerWidth <= MOBILE_BREAKPOINT_PX;
 }
 
 const s = {
-  page: { minHeight: "calc(100vh - var(--nav-h))", padding: "0 24px 48px" } as CSSProperties,
+  page: { minHeight: "calc(100vh - var(--nav-h))" } as CSSProperties,
   mobile: {
     display: "flex",
     flexDirection: "column",
@@ -249,7 +255,6 @@ const s = {
   epTitle: {
     fontFamily: "var(--font-display)",
     fontWeight: 600,
-    fontSize: 17,
     color: "#ffffff",
     letterSpacing: "-0.01em",
     lineHeight: 1.25,
@@ -1346,7 +1351,12 @@ function PlayerShellInner() {
   ]);
 
   // Mobile guard — after all hooks to satisfy Rules of Hooks
-  if (isMobileView) {
+  const blockMobilePlayer = shouldBlockMobilePlayer({
+    isMobileViewport: isMobileView,
+    hasLibrarySeries: Boolean(locationSeriesId),
+    isFsaSupported: isFsaSupported(),
+  });
+  if (blockMobilePlayer) {
     return (
       <div style={s.mobile}>
         <div style={s.mobileTitle}>{t("player.desktopOnly")}</div>
@@ -1357,6 +1367,7 @@ function PlayerShellInner() {
 
   return (
     <div
+      className={p.page}
       style={s.page}
       onDragEnter={handlePageDragEnter}
       onDragOver={handlePageDragOver}
@@ -1503,7 +1514,7 @@ function PlayerShellInner() {
           {/* data-playing-file: which FileRef is playing — the only outward
               sign of which of an episode's versions was opened. */}
           <header
-            style={s.playHeader}
+            className={p.playHeader}
             data-testid="player-header"
             data-playing-file={playingFile?.fileId ?? undefined}
           >
@@ -1512,8 +1523,8 @@ function PlayerShellInner() {
               label={t("player.backToList")}
             />
 
-            <div style={{ minWidth: 0, overflow: "hidden" }}>
-              <div style={s.epTitle} data-testid="playing-title">
+            <div className={p.playHeaderTitle}>
+              <div className={p.epTitle} style={s.epTitle} data-testid="playing-title">
                 EP{String(playingDisplayEp).padStart(2, "0")}
                 {matchResult?.anime?.titleChinese &&
                   ` · ${matchResult.anime.titleChinese}`}
@@ -1525,7 +1536,7 @@ function PlayerShellInner() {
               </div>
             </div>
 
-            <div style={s.headerActions}>
+            <div className={p.playHeaderActions}>
               {loadingDanmaku ? (
                 <span style={s.loadingChip}>{t("player.loadingDanmaku")}</span>
               ) : danmakuCount > 0 ? (
@@ -1543,7 +1554,7 @@ function PlayerShellInner() {
           </header>
 
           <div style={s.playerWrap}>
-            <div style={s.playerFit}>
+            <div className={p.playerFit}>
               <PlayerHudFrame
                 videoUrl={videoUrl}
                 danmakuList={danmakuList}

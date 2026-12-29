@@ -41,6 +41,8 @@ export interface SubtitlePanelProps {
   onSizeChange: (px: number) => void;
   position: number;
   onPositionChange: (px: number) => void;
+  variant?: "popover" | "sheet";
+  isStyledActive?: boolean;
 }
 
 const ACCENT = "oklch(78% 0.15 200)";
@@ -60,6 +62,33 @@ const s: Record<string, CSSProperties> = {
     border: "1px solid rgba(235,235,245,0.12)",
     borderRadius: 8,
     boxShadow: "0 12px 40px rgba(0,0,0,0.55)",
+    color: "#fff",
+    fontSize: 13,
+    backdropFilter: "blur(10px)",
+    overflow: "hidden",
+  },
+  sheetBackdrop: {
+    position: "fixed",
+    inset: 0,
+    zIndex: 940,
+    background: "rgba(0,0,0,0.55)",
+  },
+  sheetPanel: {
+    position: "fixed",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 950,
+    width: "100%",
+    maxWidth: "100%",
+    maxHeight: "70dvh",
+    display: "flex",
+    flexDirection: "column",
+    background: "rgba(14,14,18,0.96)",
+    border: "1px solid rgba(235,235,245,0.14)",
+    borderRadius: "14px 14px 0 0",
+    paddingBottom: "env(safe-area-inset-bottom, 0px)",
+    boxShadow: "0 -12px 40px rgba(0,0,0,0.65)",
     color: "#fff",
     fontSize: 13,
     backdropFilter: "blur(10px)",
@@ -230,7 +259,8 @@ export function SubtitlePanel(props: SubtitlePanelProps) {
   if (!open) return null;
 
   const active = state.tracks.find((tr) => tr.id === state.activeId) ?? null;
-  const styled = active?.format === "ass" && !!active.assContent;
+  const styled = props.isStyledActive ?? (active?.format === "ass" && !!active.assContent);
+  const isSheet = props.variant === "sheet";
   const scanning = state.scan.state === "scanning";
   const pct = Math.round(state.scan.fraction * 100);
 
@@ -298,13 +328,13 @@ export function SubtitlePanel(props: SubtitlePanelProps) {
 
   const hasUsable = state.tracks.some((tr) => tr.supported && tr.status !== "error");
 
-  return (
+  const panelNode = (
     <div
       ref={panelRef}
       role="dialog"
       aria-label={t("player.subs.title")}
       data-testid="subtitle-panel"
-      style={s.panel}
+      style={isSheet ? s.sheetPanel : s.panel}
       // Clicks inside must not reach artplayer, which toggles play on them.
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
@@ -443,6 +473,14 @@ export function SubtitlePanel(props: SubtitlePanelProps) {
         </div>
       )}
     </div>
+  );
+
+  if (!isSheet) return panelNode;
+  return (
+    <>
+      <div style={s.sheetBackdrop} onClick={onClose} aria-hidden="true" />
+      {panelNode}
+    </>
   );
 }
 

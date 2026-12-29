@@ -13,6 +13,7 @@ import {
   PLAYER_HUE,
   LOCAL_HEX_GLYPH,
 } from "@/components/landing/shared/hud-tokens";
+import m from "./libraryMobile.module.css";
 
 const HUE = PLAYER_HUE.local;
 
@@ -33,8 +34,6 @@ const s = {
   } as CSSProperties,
   title: {
     ...mono,
-    fontSize: "clamp(20px, 2.5vw, 30px)",
-    letterSpacing: "0.16em",
     color: `oklch(78% 0.16 ${HUE})`,
     textTransform: "uppercase",
     display: "flex",
@@ -60,8 +59,6 @@ const s = {
   dot: { color: "rgba(235,235,245,0.30)" } as CSSProperties,
   frame: {
     position: "absolute",
-    width: "min(64vw, 720px)",
-    height: "min(36vh, 280px)",
     pointerEvents: "none",
     color: `oklch(72% 0.16 ${HUE} / 0.45)`,
   } as CSSProperties,
@@ -161,13 +158,14 @@ export function HudCelebration({
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           onClick={handleSkip}
         >
-          <div style={s.frame} aria-hidden>
+          <div className={m.celebFrame} style={s.frame} aria-hidden>
             <span style={s.corner("tl")} />
             <span style={s.corner("tr")} />
             <span style={s.corner("bl")} />
             <span style={s.corner("br")} />
           </div>
           <motion.div
+            className={m.celebTitle}
             style={s.title}
             initial={{ y: 10, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}

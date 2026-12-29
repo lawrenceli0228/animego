@@ -3,6 +3,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { mono } from "@/components/landing/shared/hud-tokens";
 import { useLang } from "@/lib/lang-client";
+import m from "./libraryMobile.module.css";
 
 export interface SearchBarHandle {
   focus: () => void;
@@ -26,7 +27,6 @@ const s = {
     borderRadius: 12,
     transition:
       "background 150ms ease-out, border-color 150ms ease-out, width 200ms cubic-bezier(0.4,0,0.2,1)",
-    width: focused ? 280 : 180,
   }),
   prefix: {
     ...mono,
@@ -110,6 +110,7 @@ const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function SearchBar
 
   return (
     <div
+      className={focused || value.length > 0 ? m.searchWrapFocused : m.searchWrap}
       style={s.wrap(focused || value.length > 0)}
       data-testid="library-search"
     >

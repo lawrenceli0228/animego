@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { MouseEvent } from "react";
 import SeriesCard from "./SeriesCard";
+import m from "./libraryMobile.module.css";
 
 type Series = {
   id: string;
@@ -55,15 +56,6 @@ type SeriesAvailability = "ok" | "partial" | "offline" | "unknown";
  *            still allows.
  */
 type SeriesSyncState = "unbound" | "blocked";
-
-// §5.4 — 4-col target at desktop. minmax 280 lands at 4 cols inside the
-// 1400-wide page wrapper (inner ≈1352 after padding); auto-fill steps down
-// to 3 below ~1100 and 2 below ~720, matching the design's breakpoints.
-const gridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-  gap: 24,
-};
 
 // Waterfall entrance — container drops a 35ms stagger, items rise + fade.
 // delayChildren waits for the HUD header settle (≈400ms) so the page reads
@@ -171,7 +163,7 @@ function SeriesGrid({
   const reduced = useReducedMotion();
   return (
     <motion.div
-      style={gridStyle}
+      className={m.seriesGrid}
       data-testid="series-grid"
       initial={reduced ? false : "hidden"}
       animate={reduced ? undefined : "show"}

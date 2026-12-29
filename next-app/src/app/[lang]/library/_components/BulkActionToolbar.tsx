@@ -2,6 +2,7 @@
 
 import { mono, PLAYER_HUE } from "@/components/landing/shared/hud-tokens";
 import { useLang } from "@/lib/lang-client";
+import m from "./libraryMobile.module.css";
 
 const HUE = PLAYER_HUE.stream;
 
@@ -41,6 +42,7 @@ export function BulkActionToolbar({
       data-testid="bulk-toolbar"
       role="toolbar"
       aria-label={t("library.bulk.aria")}
+      className={m.bulkBar}
       style={s.bar}
     >
       <button
@@ -127,10 +129,6 @@ const danger = (disabled: boolean): React.CSSProperties => ({
 
 const s: Record<string, React.CSSProperties> = {
   bar: {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    padding: "10px 14px",
     background: `oklch(14% 0.04 ${HUE} / 0.85)`,
     border: `1px solid oklch(46% 0.06 ${HUE} / 0.45)`,
     borderRadius: 6,

@@ -10,6 +10,14 @@ import { createAssLayer } from "./jassubOverlay";
 import { SubtitlePanel } from "./SubtitlePanel";
 import type { UseSubtitleTracksResult } from "../_hooks/useSubtitleTracks";
 import {
+  MOBILE_BREAKPOINT_PX,
+  getMobilePlayerDefaults,
+} from "../_services/mobilePlayerPolicy";
+import {
+  canRenderAssWithoutTofu,
+  containsCjk,
+} from "../_services/assRenderPolicy";
+import {
   DANMAKU_SPEED_STEPS,
   readDanmakuSpeed,
   writeDanmakuSpeed,
@@ -43,7 +51,6 @@ const SUBTITLE_SIZE_KEY = "animego:subtitleFontSize";
 // sit in the bottom ~50px, so the default lifts subtitles above them.
 const SUBTITLE_OFFSET_MIN = 10;
 const SUBTITLE_OFFSET_MAX = 200;
-const SUBTITLE_OFFSET_DEFAULT = 60;
 const SUBTITLE_OFFSET_KEY = "animego:subtitleOffset";
 
 // Playback rate selector — selector mode renders a list, far better UX than slider for discrete steps.
@@ -142,12 +149,17 @@ const readSubtitleSize = (): number =>
   );
 const writeSubtitleSize = (v: number): void =>
   writeNumberPref(SUBTITLE_SIZE_KEY, v);
+function isCompactWidth(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.innerWidth <= MOBILE_BREAKPOINT_PX;
+}
+
 const readSubtitleOffset = (): number =>
   readNumberPref(
     SUBTITLE_OFFSET_KEY,
     SUBTITLE_OFFSET_MIN,
     SUBTITLE_OFFSET_MAX,
-    SUBTITLE_OFFSET_DEFAULT,
+    getMobilePlayerDefaults(isCompactWidth()).subtitleOffsetPx,
   );
 const writeSubtitleOffset = (v: number): void =>
   writeNumberPref(SUBTITLE_OFFSET_KEY, v);
@@ -324,6 +336,18 @@ export function VideoPlayer({
   // so the panel goes fullscreen with the video.
   const [playerEl, setPlayerEl] = useState<HTMLElement | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(isCompactWidth);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  useEffect(() => {
+    const onResize = () => setIsCompactViewport(isCompactWidth());
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    window.addEventListener("resize", onResize);
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("fullscreenchange", onFsChange);
+    };
+  }, []);
   // Timing correction for the track on screen, in seconds (positive: later).
   // Belongs to the episode it was set on: the next file may be timed
   // correctly, and an offset carried over silently would mistime it. Kept
@@ -416,11 +440,16 @@ export function VideoPlayer({
       );
       if (cancelled) return;
 
+      const mobileDefaults = getMobilePlayerDefaults(isCompactWidth());
+
       art = new Artplayer({
         container: containerRef.current!,
         url: videoUrl,
         autoSize: true,
         fullscreen: true,
+        playsInline: true,
+        fastForward: true,
+        lock: true,
         autoplay: true,
         theme: "#0a84ff",
         volume: 0.8,
@@ -493,7 +522,7 @@ export function VideoPlayer({
               steps: DANMAKU_SPEED_STEPS.map((s) => ({ ...s })),
             },
             opacity: 0.8,
-            fontSize: 24,
+            fontSize: mobileDefaults.danmakuFontSize,
             antiOverlap: true,
             // maxLength caps simultaneously-rendered danmaku so 1k+ comment
             // streams do not stall the compositor.
@@ -750,6 +779,7 @@ export function VideoPlayer({
       art.on("resize", scheduleHeatmapPathOverride);
       art.on("artplayerPluginDanmuku:loaded", scheduleHeatmapPathOverride);
       art.on("artplayerPluginDanmuku:points", scheduleHeatmapPathOverride);
+      art.on("fullscreen", (state: boolean) => setIsFullscreen(Boolean(state)));
 
       if (cancelled) {
         art.destroy(false);
@@ -877,10 +907,22 @@ export function VideoPlayer({
 
   // The libass layer: same instance for the life of this artplayer, track,
   // fonts and timing changed in place (createAssLayer).
+  const hasLocalFontsApi =
+    typeof window !== "undefined" &&
+    typeof (window as unknown as { queryLocalFonts?: unknown }).queryLocalFonts ===
+      "function";
+  const allowAss =
+    Boolean(activeAss) &&
+    canRenderAssWithoutTofu({
+      hasLocalFontsApi,
+      embeddedFontCount: subtitleFonts?.length ?? 0,
+      hasCjkContent: activeAss ? containsCjk(activeAss) : false,
+    });
+
   useEffect(() => {
     if (!playerReady) return;
-    assLayerRef.current?.setContent(activeAss ?? null);
-  }, [activeAss, playerReady]);
+    assLayerRef.current?.setContent(allowAss ? activeAss : null);
+  }, [allowAss, activeAss, playerReady]);
 
   useEffect(() => {
     if (!playerReady) return;
@@ -967,8 +1009,10 @@ export function VideoPlayer({
             onSizeChange={handleSizeChange}
             position={subtitlePosition}
             onPositionChange={handlePositionChange}
+            variant={isCompactViewport && !isFullscreen ? "sheet" : "popover"}
+            isStyledActive={assShowing}
           />,
-          playerEl,
+          isCompactViewport && !isFullscreen ? document.body : playerEl,
         )}
     </div>
   );

@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { motion as Motion, useReducedMotion } from "motion/react";
 import { CornerBrackets } from "@/components/landing/shared/hud";
+import p from "./playerMobile.module.css";
 
 // Per-episode hue rotation — same formula as EpisodeFileList for consistency.
 // Final `% 360` keeps the hue in the canonical 0–360 range; null/NaN guard
@@ -22,7 +23,6 @@ const s = {
   } as CSSProperties,
   chip: (active: boolean, hue: number): CSSProperties => ({
     position: "relative",
-    padding: "8px 14px",
     borderRadius: 2,
     border: active
       ? `1px solid oklch(62% 0.19 ${hue} / 0.65)`
@@ -64,7 +64,7 @@ function EpisodeNav({ episodes, currentEpisode, onSelect }: EpisodeNavProps) {
   const reduced = useReducedMotion();
 
   return (
-    <div style={s.container}>
+    <div className={p.epNavContainer}>
       {episodes.map((ep, i) => {
         const active = ep === currentEpisode;
         const hue = epHue(ep);
@@ -79,6 +79,7 @@ function EpisodeNav({ episodes, currentEpisode, onSelect }: EpisodeNavProps) {
         return (
           <Motion.button
             key={ep}
+            className={p.epNavChip}
             style={s.chip(active, hue)}
             onClick={() => !active && onSelect(ep)}
             aria-current={active ? "true" : undefined}

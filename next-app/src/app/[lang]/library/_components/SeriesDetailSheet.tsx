@@ -28,6 +28,7 @@ import {
   type VersionFileRef,
 } from "../_services/otherVersions";
 import { EPISODE_CHIP_CSS, EpisodeGrid } from "./EpisodeGrid";
+import m from "./libraryMobile.module.css";
 // P6 TODO: tighten when useLibrary gets typed exports; for now widen to any
 // eslint-disable-next-line -eslint/no-explicit-any
 type SeriesRecord = any;
@@ -61,21 +62,16 @@ const s = {
     backdropFilter: "blur(8px)",
     WebkitBackdropFilter: "blur(8px)",
     display: "flex",
-    alignItems: "center",
     justifyContent: "center",
-    padding: 32,
     zIndex: 900,
     cursor: "pointer",
   } as CSSProperties,
   panel: {
     position: "relative",
     width: "100%",
-    maxWidth: 880,
-    maxHeight: "88vh",
     overflow: "auto",
     background: `oklch(11% 0.03 ${HUE} / 0.92)`,
     border: `1px solid oklch(46% 0.06 ${HUE} / 0.55)`,
-    borderRadius: 8,
     boxShadow: "0 30px 80px oklch(2% 0 0 / 0.65)",
     color: "#fff",
     cursor: "default",
@@ -101,10 +97,6 @@ const s = {
     lineHeight: 1,
   } as CSSProperties,
   hero: {
-    display: "grid",
-    gridTemplateColumns: "180px 1fr",
-    gap: 24,
-    padding: "32px 32px 24px",
     borderBottom: `1px solid oklch(46% 0.06 ${HUE} / 0.25)`,
   } as CSSProperties,
   posterWrap: {
@@ -173,15 +165,12 @@ const s = {
   title: {
     fontFamily: "var(--font-display)",
     fontWeight: 700,
-    fontSize: 28,
-    lineHeight: 1.15,
     margin: 0,
     letterSpacing: "-0.02em",
   } as CSSProperties,
   subtitle: {
     fontFamily: "var(--font-display)",
     fontWeight: 500,
-    fontSize: 14,
     color: "rgba(235,235,245,0.55)",
     margin: 0,
   } as CSSProperties,
@@ -230,22 +219,16 @@ const s = {
     marginTop: 4,
   } as CSSProperties,
   ctaRow: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: 10,
-    marginTop: 12,
+    marginTop: 4,
   } as CSSProperties,
   ctaPrimary: {
     ...mono,
-    padding: "10px 18px",
     background: `oklch(62% 0.17 ${HUE} / 0.22)`,
     border: `1px solid oklch(62% 0.17 ${HUE} / 0.65)`,
     borderRadius: 4,
     color: `oklch(78% 0.15 ${HUE})`,
-    fontSize: 12,
     cursor: "pointer",
     textTransform: "uppercase",
-    letterSpacing: "0.14em",
     display: "inline-flex",
     alignItems: "center",
     gap: 8,
@@ -254,15 +237,12 @@ const s = {
   } as CSSProperties,
   ctaDanmaku: {
     ...mono,
-    padding: "10px 18px",
     background: "transparent",
     border: `1px solid oklch(46% 0.06 ${HUE} / 0.65)`,
     borderRadius: 4,
     color: "rgba(235,235,245,0.85)",
-    fontSize: 12,
     cursor: "pointer",
     textTransform: "uppercase",
-    letterSpacing: "0.14em",
     display: "inline-flex",
     alignItems: "center",
     gap: 8,
@@ -533,6 +513,7 @@ export function SeriesDetailSheet({
     <AnimatePresence>
       <motion.div
         key="backdrop"
+        className={m.sheetBackdrop}
         style={s.backdrop}
         data-testid="series-detail-sheet"
         initial={reduced ? false : { opacity: 0 }}
@@ -542,6 +523,7 @@ export function SeriesDetailSheet({
         onClick={onClose}
       >
         <motion.div
+          className={m.sheetPanel}
           style={s.panel}
           data-testid="series-detail-sheet-panel"
           initial={reduced ? false : { opacity: 0, scale: 0.96, y: 8 }}
@@ -566,8 +548,8 @@ export function SeriesDetailSheet({
           </button>
 
           {/* HERO */}
-          <div style={s.hero}>
-            <div style={s.posterWrap}>
+          <div className={m.sheetHero} style={s.hero}>
+            <div className={m.sheetPoster} style={s.posterWrap}>
               {posterUrl ? (
                 <FadeImage src={posterUrl} alt="" width={280} height={420} unoptimized style={s.poster} />
               ) : (
@@ -584,12 +566,12 @@ export function SeriesDetailSheet({
               </span>
             </div>
 
-            <div style={s.meta}>
+            <div className={m.sheetMeta} style={s.meta}>
               <div style={s.kicker}>// SERIES · DETAIL //</div>
-              <h2 id="series-detail-title" style={s.title}>
+              <h2 id="series-detail-title" className={m.sheetTitle} style={s.title}>
                 {title}
               </h2>
-              {subtitle && <p style={s.subtitle}>{subtitle}</p>}
+              {subtitle && <p className={m.sheetSubtitle} style={s.subtitle}>{subtitle}</p>}
               <div style={s.metaRow}>
                 {series.type && (
                   <span style={s.metaChip}>
@@ -623,45 +605,48 @@ export function SeriesDetailSheet({
                   </div>
                 </>
               )}
-              {(lastResume || onPlaySeries) && (
-                <div style={s.ctaRow}>
-                  {lastResume && (
-                    <button
-                      type="button"
-                      data-cta-primary="true"
-                      style={s.ctaPrimary}
-                      onClick={handleResume}
-                      data-testid="series-detail-resume"
-                    >
-                      {t("library.detail.resumeBtn").replace(
-                        "{{ep}}",
-                        String(resumeDisplayNumber),
-                      )}
-                    </button>
-                  )}
-                  {onPlaySeries && (
-                    <button
-                      type="button"
-                      data-cta-danmaku="true"
-                      style={s.ctaDanmaku}
-                      onClick={() => onPlaySeries(series.id)}
-                      data-testid="series-detail-play-danmaku"
-                      title={t("library.detail.danmakuPlayTitle")}
-                    >
-                      <span style={s.danmakuGlyph} aria-hidden>
-                        <span style={s.playTri}>▶</span>
-                        <span style={s.streaksWrap}>
-                          <span style={s.streak(0)} />
-                          <span style={s.streak(1)} />
-                          <span style={s.streak(2)} />
-                        </span>
-                      </span>
-                      {t("library.detail.danmakuPlayBtn")}
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
+
+            {(lastResume || onPlaySeries) && (
+              <div className={m.sheetCtaRow} style={s.ctaRow}>
+                {lastResume && (
+                  <button
+                    type="button"
+                    data-cta-primary="true"
+                    className={m.sheetCtaBtn}
+                    style={s.ctaPrimary}
+                    onClick={handleResume}
+                    data-testid="series-detail-resume"
+                  >
+                    {t("library.detail.resumeBtn").replace(
+                      "{{ep}}",
+                      String(resumeDisplayNumber),
+                    )}
+                  </button>
+                )}
+                {onPlaySeries && (
+                  <button
+                    type="button"
+                    data-cta-danmaku="true"
+                    className={m.sheetCtaBtn}
+                    style={s.ctaDanmaku}
+                    onClick={() => onPlaySeries(series.id)}
+                    data-testid="series-detail-play-danmaku"
+                    title={t("library.detail.danmakuPlayTitle")}
+                  >
+                    <span style={s.danmakuGlyph} aria-hidden>
+                      <span style={s.playTri}>▶</span>
+                      <span style={s.streaksWrap}>
+                        <span style={s.streak(0)} />
+                        <span style={s.streak(1)} />
+                        <span style={s.streak(2)} />
+                      </span>
+                    </span>
+                    {t("library.detail.danmakuPlayBtn")}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* EPISODE GRID */}
